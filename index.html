@@ -171,6 +171,19 @@ input,textarea,select{-webkit-user-select:text!important;user-select:text!import
 .edit-mode .monto-edit{display:inline-block !important;}
 .monto-edit{display:none;background:#0a1628;border:1px solid #1e88e5;border-radius:6px;padding:4px 8px;color:#1e88e5;font-size:.85rem;font-weight:700;width:110px;text-align:right;outline:none;}
 .lic-banner{width:100%;padding:10px 16px;font-size:.82rem;font-weight:700;text-align:center;display:none;flex-shrink:0;}
+.bottom-sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:flex-end;}
+.bottom-sheet-overlay.show{display:flex;}
+.bottom-sheet{background:#0d1b2e;border-radius:20px 20px 0 0;padding:24px 20px 36px;width:100%;border-top:1px solid #1e3a5f;}
+.bs-title{font-size:1rem;font-weight:700;text-align:center;margin-bottom:6px;}
+.bs-sub{font-size:.78rem;color:#8b949e;text-align:center;margin-bottom:20px;}
+.bs-btn{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:14px;border:1.5px solid #1e3a5f;background:#0a1628;color:#e6edf3;cursor:pointer;margin-bottom:10px;text-align:left;}
+.bs-btn:active{opacity:.8;}
+.bs-btn.fe{border-color:#1e88e5;}
+.bs-btn.ai{border-color:#43a047;}
+.bs-icon{font-size:1.8rem;flex-shrink:0;}
+.bs-label{font-size:.88rem;font-weight:700;}
+.bs-desc{font-size:.72rem;color:#8b949e;margin-top:2px;}
+.bs-cancel{width:100%;padding:13px;background:none;border:1px solid #1e3a5f;border-radius:10px;color:#8b949e;font-size:.88rem;cursor:pointer;margin-top:4px;}
 .lic-banner.aviso{background:#f0a50022;color:#f0a500;border-bottom:1px solid #f0a500;}
 #offline-banner{display:none;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px 16px;font-size:.78rem;font-weight:700;background:#1a1a00;color:#f0a500;border-bottom:1px solid #f0a50066;flex-shrink:0;}
 .ep-bar{display:flex;gap:8px;margin-bottom:12px;}
@@ -480,7 +493,7 @@ input,textarea,select{-webkit-user-select:text!important;user-select:text!import
     <button class="btn btn-wa btn-block" onclick="enviarPresupuestoWA()">&#128172; Enviar por WhatsApp</button>
     <button class="btn btn-outline btn-block" onclick="imprimirPresupuesto()">&#128424; Imprimir / Guardar PDF</button>
     <button class="btn btn-outline btn-block" onclick="editarPresupuesto()" id="btn-editar-pres">&#9998; Editar Presupuesto</button>
-    <button class="btn btn-green btn-block" onclick="abrirFacturaAutoimp()">Aprobado &rarr; Generar Factura SET DNIT</button>
+    <button class="btn btn-green btn-block" onclick="elegirTipoFactura()">Aprobado &rarr; Generar Factura SET DNIT</button>
   </div>
   <div class="botnav">
     <button onclick="go('s-dashboard')"><span>&#127968;</span><span>Inicio</span></button>
@@ -2512,6 +2525,22 @@ function guardarFoto(){
 }
 // ── FIN STOCK MODULE ─────────────────────────────────────
 
+function elegirTipoFactura(){
+  var tieneFE=!!(ISABFE_URL);
+  var tieneAI=!!(AUTOIMP);
+  if(tieneFE&&tieneAI){
+    document.getElementById('bs-factura').classList.add('show');
+  } else if(tieneFE){
+    emitirFE();
+  } else if(tieneAI){
+    abrirFacturaAutoimp();
+  } else {
+    alert('No hay módulo de facturación configurado para este cliente. Contactá a IsabSoft.');
+  }
+}
+function cerrarBsFactura(){
+  document.getElementById('bs-factura').classList.remove('show');
+}
 function siguienteNumFactura(){
   if(!AUTOIMP)return 1;
   var key=STORE_PREFIX+'autoimp_seq';
@@ -2972,6 +3001,23 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/gestfact-demo/sw.js').catch(function(){});
 }
 </script>
+
+<!-- SELECTOR TIPO FACTURA -->
+<div class="bottom-sheet-overlay" id="bs-factura">
+  <div class="bottom-sheet">
+    <div class="bs-title">&#129534; Generar Factura</div>
+    <div class="bs-sub">¿Cómo desea emitir la factura?</div>
+    <button class="bs-btn fe" onclick="cerrarBsFactura();emitirFE()">
+      <span class="bs-icon">&#9889;</span>
+      <div><div class="bs-label">Factura Electrónica (FE)</div><div class="bs-desc">Enviada a SIFEN — KUDE digital para el cliente</div></div>
+    </button>
+    <button class="bs-btn ai" onclick="cerrarBsFactura();abrirFacturaAutoimp()">
+      <span class="bs-icon">&#128424;</span>
+      <div><div class="bs-label">Autoimpresor</div><div class="bs-desc">Factura en papel — PDF o impresora local</div></div>
+    </button>
+    <button class="bs-cancel" onclick="cerrarBsFactura()">Cancelar</button>
+  </div>
+</div>
 </body>
 </html>
 
