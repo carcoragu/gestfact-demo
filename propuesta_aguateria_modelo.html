@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GestFact Aguatería — Propuesta Comercial IsabSoft</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+
+    .header { background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%); color: white; padding: 32px 20px 28px; text-align: center; }
+    .header-badge { background: rgba(255,255,255,0.18); display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 14px; }
+    .header h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; line-height: 1.2; }
+    .header p { font-size: 14px; opacity: 0.85; }
+    .header-date { font-size: 11px; opacity: 0.65; margin-top: 8px; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #0c4a6e; }
+    .stat { padding: 18px 8px; text-align: center; border-right: 1px solid rgba(255,255,255,0.1); }
+    .stat:last-child { border-right: none; }
+    .stat-number { font-size: 26px; font-weight: 800; color: #7dd3fc; display: block; }
+    .stat-label { font-size: 10px; color: rgba(255,255,255,0.7); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .section { padding: 24px 16px; }
+    .section-title { font-size: 17px; font-weight: 700; color: #1e293b; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .divider { height: 8px; background: #f1f5f9; }
+
+    #sticky-nav { position: sticky; top: 0; z-index: 200; background: #fff; border-bottom: 2px solid #e2e8f0; display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    #sticky-nav::-webkit-scrollbar { display: none; }
+    .snav-btn { flex-shrink: 0; padding: 7px 14px; border: 1.5px solid #e2e8f0; border-radius: 20px; font-size: 12px; font-weight: 600; background: #f8fafc; color: #374151; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background 0.15s; }
+    .snav-btn.snav-blue  { border-color: #0369a1; color: #0369a1; background: #f0f9ff; }
+    .snav-btn.snav-amber { border-color: #f59e0b; color: #92400e; background: #fffbeb; }
+    .snav-btn.snav-green { border-color: #16a34a; color: #15803d; background: #f0fdf4; }
+    .snav-btn.snav-purple{ border-color: #7c3aed; color: #6d28d9; background: #faf5ff; }
+    .nav-anchor { scroll-margin-top: 56px; }
+
+    .card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .card-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #374151; }
+    .card-success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+    .card-warning { background: #fffbeb; border: 1px solid #fde68a; }
+    .card-info { background: #f0f9ff; border: 1px solid #bae6fd; }
+
+    .feature-list { list-style: none; }
+    .feature-list li { padding: 9px 0; border-bottom: 1px solid rgba(0,0,0,0.05); display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; }
+    .feature-list li:last-child { border-bottom: none; }
+    .check { color: #16a34a; font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .check-blue { color: #0369a1; font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── 3 TIMBRADOS ── */
+    .timbrado-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+    .timbrado-card { background: white; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-left: 5px solid #e2e8f0; }
+    .timbrado-card.t-manual { border-left-color: #94a3b8; }
+    .timbrado-card.t-auto   { border-left-color: #0369a1; background: #f0f9ff; }
+    .timbrado-card.t-fe     { border-left-color: #16a34a; background: #f0fdf4; }
+    .timbrado-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .timbrado-card p  { font-size: 13px; color: #6b7280; line-height: 1.5; }
+    .timbrado-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-gray   { background: #e2e8f0; color: #64748b; }
+    .badge-blue   { background: #bae6fd; color: #0369a1; }
+    .badge-green  { background: #bbf7d0; color: #15803d; }
+    .badge-orange { background: #fed7aa; color: #c2410c; }
+
+    /* ── PLAN CARDS ── */
+    .plan-wrap { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .plan-card { background: white; border-radius: 16px; padding: 20px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.09); border: 2px solid #e2e8f0; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+    .plan-card.featured { border-color: #0369a1; box-shadow: 0 0 0 3px rgba(3,105,161,0.15); }
+    .plan-card.plan-selected { border-color: #7c3aed !important; box-shadow: 0 0 0 3px rgba(109,40,217,0.2); }
+    .plan-card.plan-selected::after { content:'✓ elegido'; float:right; font-size:10px; font-weight:700; color:#6d28d9; background:#ede9fe; padding:2px 7px; border-radius:20px; margin-top:2px; }
+    .plan-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin-bottom: 4px; }
+    .plan-price { font-size: 32px; font-weight: 800; color: #0f172a; line-height: 1; margin-bottom: 2px; }
+    .plan-price span { font-size: 14px; font-weight: 500; color: #6b7280; }
+    .plan-tagline { font-size: 13px; color: #6b7280; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+    .plan-features { list-style: none; }
+    .plan-features li { font-size: 13px; padding: 5px 0; display: flex; gap: 8px; align-items: flex-start; color: #374151; }
+    .plan-features li .ck { color: #16a34a; flex-shrink: 0; }
+    .plan-features li .ck-blue { color: #0369a1; flex-shrink: 0; }
+
+    /* ── FE ADD-ON ── */
+    .fe-card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border: 1.5px solid #e2e8f0; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+    .fe-card.fe-selected { border-color: #f59e0b !important; box-shadow: 0 0 0 3px rgba(245,158,11,0.2); }
+    .fe-card.fe-selected::after { content:'✓ elegido'; float:right; font-size:10px; font-weight:700; color:#b45309; background:#fef3c7; padding:2px 7px; border-radius:20px; margin-top:2px; }
+
+    /* ── TIMELINE ── */
+    .timeline { list-style: none; }
+    .timeline li { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+    .timeline li:last-child { border-bottom: none; }
+    .tl-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+    .tl-done  { background: #16a34a; }
+    .tl-soon  { background: #f59e0b; }
+    .tl-future{ background: transparent; border: 2px solid #94a3b8; }
+    .tl-content strong { display: block; font-size: 14px; color: #1e293b; margin-bottom: 2px; }
+    .tl-content span { font-size: 13px; color: #6b7280; line-height: 1.4; display: block; }
+
+    /* ── ACCORDION ── */
+    .accordion { background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 10px; }
+    .acc-header { padding: 15px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; user-select: none; gap: 8px; }
+    .acc-arrow { transition: transform 0.25s; font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+    .acc-arrow.open { transform: rotate(180deg); }
+    .acc-body { padding: 0 14px 14px; display: none; font-size: 14px; color: #374151; line-height: 1.6; }
+    .acc-body.open { display: block; }
+    .acc-note { margin-top: 8px; padding: 8px 12px; background: #f8fafc; border-radius: 8px; font-size: 13px; color: #6b7280; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 14px; box-shadow: 0 1px 5px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; background: white; min-width: 420px; }
+    thead th { padding: 12px 10px; text-align: center; font-size: 12px; font-weight: 700; background: #1e293b; color: white; }
+    thead th:first-child { text-align: left; padding-left: 14px; background: #0f172a; }
+    thead th.hl { background: #0369a1; }
+    td { padding: 10px 8px; text-align: center; font-size: 13px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    td.row-label { text-align: left; font-weight: 500; color: #374151; background: #f8fafc; padding-left: 14px; font-size: 13px; }
+    td.hl-col { background: #f0f9ff; color: #0369a1; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+
+    .hl-box { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1.5px solid #bae6fd; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .hl-box h4 { font-size: 14px; font-weight: 700; color: #0369a1; margin-bottom: 6px; }
+    .hl-box p  { font-size: 13px; color: #374151; line-height: 1.55; }
+
+    .cta-block { background: white; margin: 0 16px 32px; border-radius: 18px; padding: 26px 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .cta-block h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .cta-block p { font-size: 14px; color: #6b7280; margin-bottom: 18px; line-height: 1.55; }
+    .btn-wa { display: block; background: #25d366; color: white; padding: 15px 24px; border-radius: 14px; font-size: 15px; font-weight: 700; text-decoration: none; margin-bottom: 10px; }
+    .btn-demo { display: block; background: #0369a1; color: white; padding: 13px 24px; border-radius: 14px; font-size: 14px; font-weight: 700; text-decoration: none; margin-bottom: 10px; }
+    .btn-back { display: block; background: #f1f5f9; color: #64748b; padding: 12px 24px; border-radius: 14px; font-size: 14px; text-decoration: none; }
+
+    .footer { background: #1e293b; color: rgba(255,255,255,0.55); text-align: center; padding: 22px 16px; font-size: 12px; line-height: 1.8; }
+    .footer strong { color: rgba(255,255,255,0.9); }
+
+    .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; vertical-align: middle; margin-left: 4px; }
+    .tag-new { background: #dcfce7; color: #15803d; }
+    .tag-pronto { background: #fef3c7; color: #b45309; }
+    .summary-line { font-size: 13px; color: #475569; background: #f8fafc; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; line-height: 1.6; border-left: 3px solid #0369a1; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-badge">💧 Propuesta Comercial</div>
+  <h1>GestFact Aguatería</h1>
+  <p>Sistema de gestión · Facturación · Contabilidad</p>
+  <div class="header-date">IsabSoft Soluciones Oportunas · Diciembre 2026</div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <span class="stat-number">3</span>
+    <span class="stat-label">Formas de facturar</span>
+  </div>
+  <div class="stat">
+    <span class="stat-number">0</span>
+    <span class="stat-label">Dependencia de internet</span>
+  </div>
+  <div class="stat">
+    <span class="stat-number">∞</span>
+    <span class="stat-label">Facturas sin reimprimir</span>
+  </div>
+</div>
+
+<!-- STICKY NAV -->
+<nav id="sticky-nav">
+  <button class="snav-btn snav-blue"  onclick="document.getElementById('s-timbrados').scrollIntoView({behavior:'smooth'})">3 Timbrados</button>
+  <button class="snav-btn snav-green" onclick="document.getElementById('s-modulos').scrollIntoView({behavior:'smooth'})">Módulos</button>
+  <button class="snav-btn snav-purple"onclick="document.getElementById('s-precios').scrollIntoView({behavior:'smooth'})">Precios</button>
+  <button class="snav-btn snav-amber" onclick="document.getElementById('s-fe').scrollIntoView({behavior:'smooth'})">Factura Electrónica</button>
+  <button class="snav-btn"            onclick="document.getElementById('s-condiciones').scrollIntoView({behavior:'smooth'})">Condiciones</button>
+  <button class="snav-btn"            onclick="document.getElementById('s-demo').scrollIntoView({behavior:'smooth'})">Demo</button>
+</nav>
+
+<!-- EL PROBLEMA HOY -->
+<div class="section">
+  <div class="card card-warning">
+    <div class="card-title">⚠️ ¿Qué pasa cuando se acaban las facturas?</div>
+    <p style="font-size:14px;color:#374151;line-height:1.6;">
+      El talonario impreso tiene stock limitado y vence. Cuando se agota — o el timbrado expira —
+      <strong>no podés emitir comprobante</strong>. Perdés tiempo, perdés clientes, y quedás expuesto ante el DNIT.
+    </p>
+    <div style="margin-top:12px;padding:10px 12px;background:#fef3c7;border-radius:8px;font-size:13px;color:#92400e;">
+      🏛️ <strong>RG N°23/2019 (DNIT):</strong> La Factura Electrónica es obligatoria para todos los contribuyentes.
+      Ya rige para proveedores del Estado desde enero 2026 — el resto avanza por etapas.
+    </div>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- 3 TIMBRADOS -->
+<div class="section" id="s-timbrados">
+  <div class="section-title nav-anchor">💡 La solución: los 3 timbrados activos</div>
+  <p class="summary-line">
+    Lo ideal no es <em>reemplazar</em> el talonario manual — es tener <strong>los 3 caminos activos</strong>
+    para que nunca te quedes sin poder facturar.
+  </p>
+
+  <div class="timbrado-grid">
+
+    <div class="timbrado-card t-manual">
+      <span class="timbrado-badge badge-gray">1 · Ya lo tenés</span>
+      <h4>✍️ Timbrado Manual</h4>
+      <p>El talonario impreso. Funciona sin luz ni internet, pero tiene stock limitado y vence.
+        Cuando se agota hay que <strong>reimprimir</strong> y esperar nuevo timbrado del DNIT.</p>
+    </div>
+
+    <div class="timbrado-card t-auto">
+      <span class="timbrado-badge badge-blue">2 · Con GestFact</span>
+      <h4>🖨️ Autoimpresor — el que nunca falla</h4>
+      <p>El sistema imprime la factura desde cualquier impresora en A4 común.
+        <strong>Sin internet, sin SIFEN, sin depender de nadie.</strong>
+        No tiene stock — las facturas no se acaban jamás.
+        Al vencer el timbrado se actualiza un número en el sistema y seguís.</p>
+      <div style="margin-top:8px;padding:8px 10px;background:#e0f2fe;border-radius:8px;font-size:12px;color:#0c4a6e;">
+        📋 <strong>Requisito legal:</strong> el software debe ser registrado como <em>sistema propio</em> del contribuyente
+        ante el DNIT (FORM.350-1). La contadora lo tramita con la licencia IsabSoft.
+      </div>
+    </div>
+
+    <div class="timbrado-card t-fe">
+      <span class="timbrado-badge badge-green">3 · Add-on disponible</span>
+      <h4>📱 Factura Electrónica SIFEN</h4>
+      <p>Cuando el DNIT lo exija (o quieras anticiparte), GestFact emite directamente al SIFEN.
+        Si el sistema cae — como ocurrió en noviembre 2026 con el caso Itti/Ueno —
+        <strong>el autoimpresor es el respaldo</strong>. El DNIT mismo lo reconoció.</p>
+      <div style="margin-top:8px;padding:8px 10px;background:#dcfce7;border-radius:8px;font-size:12px;color:#166534;">
+        ✅ <strong>Contingencia legal:</strong> RG N°23/19 Art.18 — hasta 72hs de emisión offline ante
+        caída del SIFEN.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="hl-box">
+    <h4>🔑 Por qué el autoimpresor es clave para la aguatería</h4>
+    <p>Una aguatería factura <strong>todos los meses a todos sus clientes</strong>.
+      Con el autoimpresor, el cobrador puede imprimir desde la oficina o desde la PC sin depender de talonarios ni de internet.
+      El timbrado se renueva en DNIT — no hay que reimprimir ni esperar stock.</p>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- MÓDULOS -->
+<div class="section" id="s-modulos">
+  <div class="section-title nav-anchor">🗂️ Módulos del sistema</div>
+
+  <div class="card card-success">
+    <div class="card-title">✅ Gestión de clientes y cuentas</div>
+    <ul class="feature-list">
+      <li><span class="check">✓</span> <div>Registro completo: nombre, domicilio, N° de conexión/cuenta, teléfono</div></li>
+      <li><span class="check">✓</span> <div>Historial de pagos por cliente — quién pagó, quién debe</div></li>
+      <li><span class="check">✓</span> <div>Búsqueda rápida por nombre o número de cuenta</div></li>
+      <li><span class="check">✓</span> <div>Notas por cliente (observaciones, acuerdos especiales)</div></li>
+    </ul>
+  </div>
+
+  <div class="card card-success">
+    <div class="card-title">✅ Facturación y comprobantes</div>
+    <ul class="feature-list">
+      <li><span class="check">✓</span> <div><strong>Autoimpresor activo</strong> — imprime en A4, nunca se agota, funciona sin internet</div></li>
+      <li><span class="check">✓</span> <div>Cargo fijo mensual o por m³ consumido</div></li>
+      <li><span class="check">✓</span> <div>IVA automático incluido (10% o 5% según corresponda)</div></li>
+      <li><span class="check">✓</span> <div>Número de factura correlativo automático</div></li>
+      <li><span class="check">✓</span> <div>Logo y datos del negocio en cada comprobante</div></li>
+    </ul>
+  </div>
+
+  <div class="card card-success">
+    <div class="card-title">✅ Cobro y control de pagos</div>
+    <ul class="feature-list">
+      <li><span class="check">✓</span> <div>Registro de cobros: efectivo, transferencia, QR</div></li>
+      <li><span class="check">✓</span> <div>Lista de cuentas pendientes del mes</div></li>
+      <li><span class="check">✓</span> <div>Reporte de lo cobrado vs lo facturado por período</div></li>
+      <li><span class="check">✓</span> <div>Acceso desde <strong>celular o tablet</strong> — el cobrador registra en campo</div></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Contabilidad y SET</div>
+    <ul class="feature-list">
+      <li><span class="check-blue">✓</span> <div>Libro de Ventas mensual — para la contadora</div></li>
+      <li><span class="check-blue">✓</span> <div><strong>Exportación TXT+ZIP para Marangatú</strong> — presentación IVA directa <span class="tag tag-new">Plan Premium</span></div></li>
+      <li><span class="check-blue">✓</span> <div>Reporte de ingresos por período (diario, mensual, anual)</div></li>
+      <li><span class="check-blue">✓</span> <div>Actualizaciones normativas DNIT/SET incluidas sin costo adicional</div></li>
+    </ul>
+  </div>
+
+  <div class="card card-info">
+    <div class="card-title">📱 GestFact Móvil — incluido en Plan Premium</div>
+    <ul class="feature-list">
+      <li><span class="check-blue">✓</span> <div>El cobrador lleva el sistema en su celular</div></li>
+      <li><span class="check-blue">✓</span> <div>Registra el cobro en el momento, en casa del cliente</div></li>
+      <li><span class="check-blue">✓</span> <div>El encargado ve todo en tiempo real desde la oficina</div></li>
+      <li><span class="check-blue">✓</span> <div>Funciona sin internet (modo offline) <span class="tag tag-new">Full</span></div></li>
+    </ul>
+  </div>
+
+</div>
+<div class="divider"></div>
+
+<!-- PRECIOS -->
+<div class="section" id="s-precios">
+  <div class="section-title nav-anchor">💰 Planes</div>
+  <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">IVA incluido · Pago mensual o quincenal · Sin permanencia mínima</p>
+
+  <div class="plan-wrap">
+
+    <!-- ESTÁNDAR -->
+    <div class="plan-card" onclick="this.classList.toggle('plan-selected')">
+      <div class="plan-name">Estándar</div>
+      <div class="plan-price">Gs. 400.000 <span>/mes</span></div>
+      <div class="plan-tagline">Gestión completa + autoimpresor</div>
+      <ul class="plan-features">
+        <li><span class="ck">✓</span> Registro de clientes y cuentas</li>
+        <li><span class="ck">✓</span> Autoimpresor (facturas ilimitadas, sin stock)</li>
+        <li><span class="ck">✓</span> Cobros y control de pagos pendientes</li>
+        <li><span class="ck">✓</span> Libro de Ventas para contadora</li>
+        <li><span class="ck">✓</span> Soporte WhatsApp con Carlos</li>
+        <li><span class="ck">✓</span> Actualizaciones DNIT/SET incluidas</li>
+      </ul>
+    </div>
+
+    <!-- PREMIUM -->
+    <div class="plan-card featured" onclick="this.classList.toggle('plan-selected')">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <div class="plan-name">Premium ⭐</div>
+        <span style="font-size:10px;font-weight:700;background:#0369a1;color:white;padding:2px 8px;border-radius:20px;">RECOMENDADO</span>
+      </div>
+      <div class="plan-price">Gs. 450.000 <span>/mes</span></div>
+      <div class="plan-tagline">Todo Estándar + TXT/ZIP SET + GestFact Móvil</div>
+      <ul class="plan-features">
+        <li><span class="ck">✓</span> Todo lo del Plan Estándar</li>
+        <li><span class="ck-blue">✓</span> <strong>Exportación TXT+ZIP Marangatú</strong> — IVA listo para presentar</li>
+        <li><span class="ck-blue">✓</span> <strong>GestFact Móvil</strong> — cobrador registra desde el celular</li>
+        <li><span class="ck-blue">✓</span> Soporte prioritario ≤ 2hs respuesta</li>
+        <li><span class="ck-blue">✓</span> Primero en recibir nuevas funciones</li>
+      </ul>
+    </div>
+
+    <!-- FULL -->
+    <div class="plan-card" onclick="this.classList.toggle('plan-selected')">
+      <div class="plan-name">Full</div>
+      <div class="plan-price">Gs. 500.000 <span>/mes</span></div>
+      <div class="plan-tagline">Todo Premium + AnotDigi (registro por WhatsApp)</div>
+      <ul class="plan-features">
+        <li><span class="ck">✓</span> Todo lo del Plan Premium</li>
+        <li><span class="ck-blue">✓</span> <strong>AnotDigi</strong> — el encargado anota en WhatsApp → entra al sistema</li>
+        <li><span class="ck-blue">✓</span> GestFact Móvil offline (sin internet)</li>
+        <li><span class="ck-blue">✓</span> Soporte prioritario ≤ 2hs</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- DESCUENTO CONTADO -->
+  <div class="card card-info" style="margin-top:4px;">
+    <div class="card-title">🎯 Pago contado — precio fijo garantizado</div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Período</th>
+            <th>Descuento</th>
+            <th class="hl">Premium</th>
+            <th>Estándar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="row-label">12 meses</td>
+            <td>12% off</td>
+            <td class="hl-col">Gs. 4.752.000</td>
+            <td>Gs. 4.224.000</td>
+          </tr>
+          <tr>
+            <td class="row-label">18 meses</td>
+            <td>15% off</td>
+            <td class="hl-col">Gs. 6.885.000</td>
+            <td>Gs. 6.120.000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px;color:#6b7280;margin-top:8px;">El precio que elegís hoy queda fijo por todo el período pagado.</p>
+  </div>
+
+  <!-- SETUP -->
+  <div class="card card-warning" style="margin-top:4px;">
+    <div class="card-title">⚙️ Activación e instalación</div>
+    <ul class="feature-list">
+      <li><span class="check">✓</span> <div>Configuración del sistema + carga inicial de clientes</div></li>
+      <li><span class="check">✓</span> <div>Configuración autoimpresor (timbrado en DNIT con contadora)</div></li>
+      <li><span class="check">✓</span> <div>Capacitación uso del sistema (1 sesión)</div></li>
+      <li><span class="check">✓</span> <div><strong>Costo activación: a convenir según visita técnica</strong></div></li>
+    </ul>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- FE ADD-ON -->
+<div class="section" id="s-fe">
+  <div class="section-title nav-anchor">📱 Factura Electrónica SIFEN — Add-on</div>
+  <p class="summary-line">
+    La FE no reemplaza el autoimpresor — lo <strong>complementa</strong>.
+    Con ambos activos, si cae el SIFEN, el autoimpresor toma el relevo automáticamente.
+    Eso fue exactamente lo que pasó en noviembre 2026 con el caso Itti/Ueno.
+  </p>
+
+  <!-- Timeline FE -->
+  <div class="card" style="margin-bottom:12px;">
+    <div class="card-title">📅 Hoja de ruta Factura Electrónica</div>
+    <ul class="timeline">
+      <li>
+        <div class="tl-dot tl-done"></div>
+        <div class="tl-content">
+          <strong>Enero 2026 — Ya está vigente para proveedores del Estado</strong>
+          <span>RG N°23/2019: obligatoria para todos los proveedores y contratistas del Estado desde el 2 de enero.</span>
+        </div>
+      </li>
+      <li>
+        <div class="tl-dot tl-soon"></div>
+        <div class="tl-content">
+          <strong>2026–2027 — Ampliación por etapas (en curso)</strong>
+          <span>El DNIT está incorporando contribuyentes por grupos según rubro y actividad. Si aún no llegó la notificación, es cuestión de tiempo.</span>
+        </div>
+      </li>
+      <li>
+        <div class="tl-dot tl-future"></div>
+        <div class="tl-content">
+          <strong>Cuando llegue la notificación — activás FE desde GestFact</strong>
+          <span>Certificado F1 (trámite DNIT, costo ~Gs. 820.000/año) + configuración IsabSoft. El autoimpresor sigue activo como respaldo.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- FE add-on cards -->
+  <div style="font-size:13px;color:#6b7280;margin-bottom:10px;">Elegí el nivel cuando estés listo para activar FE:</div>
+
+  <div class="fe-card" onclick="this.classList.toggle('fe-selected')">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <span style="font-size:14px;font-weight:700;">FE Básico</span>
+      <span style="font-size:18px;font-weight:800;color:#0f172a;">+ Gs. 180.000<span style="font-size:12px;color:#6b7280;font-weight:400;">/mes</span></span>
+    </div>
+    <p style="font-size:13px;color:#6b7280;line-height:1.5;">Emisión FE + XML + KuDE PDF/QR + contingencia 72hs + NC electrónica. Hasta 250 DTE/mes.</p>
+  </div>
+
+  <div class="fe-card" onclick="this.classList.toggle('fe-selected')">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <span style="font-size:14px;font-weight:700;">FE Estándar ⭐</span>
+      <span style="font-size:18px;font-weight:800;color:#0f172a;">+ Gs. 200.000<span style="font-size:12px;color:#6b7280;font-weight:400;">/mes</span></span>
+    </div>
+    <p style="font-size:13px;color:#6b7280;line-height:1.5;">Todo FE Básico + reenvío automático KuDE al cliente + asesoramiento mensual + Libro Ventas actualizado (FE+AI). Hasta 250 DTE/mes.</p>
+  </div>
+
+  <div class="fe-card" onclick="this.classList.toggle('fe-selected')">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <span style="font-size:14px;font-weight:700;">FE Premium</span>
+      <span style="font-size:18px;font-weight:800;color:#0f172a;">+ Gs. 250.000<span style="font-size:12px;color:#6b7280;font-weight:400;">/mes</span></span>
+    </div>
+    <p style="font-size:13px;color:#6b7280;line-height:1.5;">Todo FE Estándar + soporte ante errores SIFEN + sesión capacitación mensual + soporte prioritario ≤2hs. Hasta 250 DTE/mes.</p>
+  </div>
+
+  <div style="font-size:12px;color:#94a3b8;margin-top:6px;padding:0 2px;">
+    * Certificado F1 (Gs. ~820.000/año) = trámite ante DNIT/DINATIC a cargo del contribuyente. IsabSoft asiste la configuración técnica.
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- CONDICIONES -->
+<div class="section" id="s-condiciones">
+  <div class="section-title nav-anchor">📋 Condiciones del servicio</div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      1. Vigencia del servicio <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      El servicio es mensual con renovación automática. No hay plazo mínimo de permanencia.
+      Para discontinuar, se comunica con 15 días de anticipación.
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      2. Precio y forma de pago <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      Pago mensual o quincenal, IVA incluido. El precio queda fijo por el período elegido.
+      Mora de más de 10 días puede generar suspensión temporal del acceso.
+      <div class="acc-note">Medios aceptados: transferencia bancaria, Tigo Money, efectivo.</div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      3. Soporte técnico incluido <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      Soporte por WhatsApp para uso del sistema. Problemas de Windows, red o equipos se
+      presupuestan por separado. Tiempo de respuesta: Estándar ≤ 4hs, Premium ≤ 2hs.
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      4. Propiedad del software y licencia <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      El software (GestFact) es propiedad intelectual de IsabSoft — protegido por Ley 1328/98 (Paraguay).
+      Al contratar, el cliente recibe una licencia de uso mientras el servicio esté activo.
+      El cliente es <strong>titular de la licencia y puede registrar el sistema como software propio ante el DNIT</strong>
+      (requisito para el timbrado autoimpresor).
+      <div class="acc-note">Los datos del cliente (clientes, pagos, facturas) son propiedad del cliente
+        y se pueden exportar en cualquier momento sin costo adicional.</div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      5. Actualizaciones normativas <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      Cambios en normativas DNIT/SET que afecten funciones existentes se incluyen sin costo.
+      Nuevas funcionalidades o módulos adicionales = cotización previa y por escrito.
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      6. Responsabilidad del autoimpresor <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      IsabSoft entrega el sistema y asiste la configuración técnica. La gestión del timbrado
+      autoimpresor ante el DNIT (formulario FORM.350-1, renovaciones, cumplimiento fiscal)
+      es responsabilidad del contribuyente junto con su contadora.
+      <div class="acc-note">IsabSoft asesora en el proceso de solicitud pero no actúa como representante legal.</div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      7. Jurisdicción <span class="acc-arrow">▼</span>
+    </div>
+    <div class="acc-body">
+      Ante cualquier controversia se aplicará la legislación de la República del Paraguay.
+      Jurisdicción: Asunción, Paraguay.
+    </div>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- DEMO -->
+<div class="section" id="s-demo">
+  <div class="section-title nav-anchor">🖥️ Ver el sistema en vivo</div>
+  <div class="card card-info">
+    <div class="card-title">Demo GestFact — acceso libre</div>
+    <p style="font-size:14px;color:#374151;margin-bottom:14px;line-height:1.55;">
+      Podés probar el sistema ahora mismo, sin necesidad de instalar nada.
+      Funciona desde el navegador del celular o de la PC.
+    </p>
+    <a href="https://carcoragu.github.io/gestfact-demo/index.html" target="_blank" class="btn-demo">
+      🔗 Abrir Demo GestFact
+    </a>
+    <p style="font-size:12px;color:#6b7280;text-align:center;">Clave de acceso: <strong>demo2026</strong></p>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- CTA -->
+<div class="cta-block">
+  <h3>¿Hablamos?</h3>
+  <p>
+    Coordinamos una visita o videollamada para ver el sistema en vivo con tus datos reales.
+    Sin compromiso.
+  </p>
+  <a href="https://wa.me/595984785096?text=Hola%20Carlos%2C%20vi%20la%20propuesta%20de%20GestFact%20para%20aguater%C3%ADa%20y%20quiero%20saber%20m%C3%A1s" target="_blank" class="btn-wa">
+    📲 Escribir a Carlos por WhatsApp
+  </a>
+  <a href="https://carcoragu.github.io/gestfact-demo/index.html" target="_blank" class="btn-back">
+    Ver demo primero →
+  </a>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <strong>IsabSoft Soluciones Oportunas</strong><br>
+  Carlos Coronel · +595 984 785096 · isacoroajboston@gmail.com<br>
+  Para empresas que crecen
+</div>
+
+<script>
+  function toggleAcc(el) {
+    const body = el.nextElementSibling;
+    const arrow = el.querySelector('.acc-arrow');
+    body.classList.toggle('open');
+    arrow.classList.toggle('open');
+  }
+</script>
+</body>
+</html>
