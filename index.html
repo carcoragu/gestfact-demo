@@ -2542,18 +2542,36 @@ function cerrarBsContingencia(){
 function elegirTipoFactura(){
   var tieneFE=!!(ISABFE_URL);
   var tieneAI=!!(AUTOIMP);
-  if(tieneFE&&tieneAI){
-    document.getElementById('bs-factura').classList.add('show');
-  } else if(tieneFE){
-    emitirFE();
-  } else if(tieneAI){
-    abrirFacturaAutoimp();
-  } else {
-    alert('No hay módulo de facturación configurado para este cliente. Contactá a IsabSoft.');
-  }
+  if(!tieneFE&&!tieneAI){alert('No hay módulo de facturación configurado. Contactá a IsabSoft.');return;}
+  if(!tieneFE){return abrirFacturaAutoimp();}
+  if(!tieneAI){return emitirFE();}
+  // Ambos configurados — mostrar selector y verificar servidor
+  var feBtn=document.getElementById('bs-fe-btn');
+  var feDesc=document.getElementById('bs-fe-desc');
+  if(feBtn){feBtn.disabled=true;feBtn.style.opacity='0.6';}
+  if(feDesc)feDesc.textContent='🔄 Verificando servidor...';
+  document.getElementById('bs-factura').classList.add('show');
+  var ctrl=new AbortController();
+  var timer=setTimeout(function(){ctrl.abort();},4000);
+  fetch(ISABFE_URL+'/health',{signal:ctrl.signal})
+    .then(function(r){return r.json();})
+    .then(function(){
+      clearTimeout(timer);
+      if(feBtn){feBtn.disabled=false;feBtn.style.opacity='1';}
+      if(feDesc)feDesc.textContent='Servidor activo — KUDE digital para el cliente';
+    })
+    .catch(function(){
+      clearTimeout(timer);
+      if(feBtn){feBtn.disabled=true;feBtn.style.opacity='0.4';}
+      if(feDesc)feDesc.textContent='⚠️ Servidor no disponible — usá Autoimpresor';
+    });
 }
 function cerrarBsFactura(){
   document.getElementById('bs-factura').classList.remove('show');
+  var feBtn=document.getElementById('bs-fe-btn');
+  var feDesc=document.getElementById('bs-fe-desc');
+  if(feBtn){feBtn.disabled=false;feBtn.style.opacity='1';}
+  if(feDesc)feDesc.textContent='Verificando servidor...';
 }
 function siguienteNumFactura(){
   if(!AUTOIMP)return 1;
@@ -3040,9 +3058,9 @@ if('serviceWorker' in navigator){
   <div class="bottom-sheet">
     <div class="bs-title">&#129534; Generar Factura</div>
     <div class="bs-sub">¿Cómo desea emitir la factura?</div>
-    <button class="bs-btn fe" onclick="cerrarBsFactura();emitirFE()">
+    <button class="bs-btn fe" id="bs-fe-btn" onclick="cerrarBsFactura();emitirFE()">
       <span class="bs-icon">&#9889;</span>
-      <div><div class="bs-label">Factura Electrónica (FE)</div><div class="bs-desc">Enviada a SIFEN — KUDE digital para el cliente</div></div>
+      <div><div class="bs-label">Factura Electrónica (FE)</div><div class="bs-desc" id="bs-fe-desc">Verificando servidor...</div></div>
     </button>
     <button class="bs-btn ai" onclick="cerrarBsFactura();abrirFacturaAutoimp()">
       <span class="bs-icon">&#128424;</span>
