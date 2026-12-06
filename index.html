@@ -1912,18 +1912,22 @@ function emitirFE(){
         apiFire({action:'updateOrden',id:currentOrdenId,fields:{fe_cdc:resp.cdc||'',fe_numero:resp.numeroFormateado||'',fe_kude:'',estado_fe:'CONTINGENCIA'}});
         openOrden(idx);
       }
-      if(resp.timbradoActivo){
-        alert('⚠️ SIFEN no disponible.\n\nCDC generado — se reenvía automáticamente al volver la conexión.\n\nPodés emitir factura física con el autoimpresor mientras tanto.');
-      } else {
-        alert('⚠️ SIFEN no disponible.\n\nCDC generado — se reenvía automáticamente al volver la conexión.\n\nPara emitir factura física necesitás activar el timbrado del autoimpresor. Contactá a IsabSoft.');
-      }
+      mostrarContingenciaSheet(
+        '&#9888;&#65039; SIFEN en contingencia',
+        'El CDC fue generado y se enviará automáticamente cuando DNIT vuelva (hasta 72hs). El cliente puede seguir operando.',
+        resp.timbradoActivo
+      );
     } else {
       alert('❌ Error: '+(resp.mensajeError||resp.error||JSON.stringify(resp)));
     }
   })
   .catch(function(){
     if(btn){btn.disabled=false;btn.textContent='⚡ Emitir Factura Electrónica';}
-    alert('❌ No se pudo conectar a IsabFE.\n\nVerificá:\n• IsabFE corriendo en la PC\n• Misma red WiFi\n• URL: '+ISABFE_URL);
+    mostrarContingenciaSheet(
+      '&#10060; IsabFE no disponible',
+      'No se pudo conectar al servidor de facturación. Verificá que IsabFE esté corriendo en la PC del taller y que el celular esté en la misma red WiFi.',
+      !!(AUTOIMP)
+    );
   });
 }
 
@@ -2525,6 +2529,16 @@ function guardarFoto(){
 }
 // ── FIN STOCK MODULE ─────────────────────────────────────
 
+function mostrarContingenciaSheet(titulo, desc, mostrarAI){
+  document.getElementById('bs-cont-titulo').innerHTML=titulo;
+  document.getElementById('bs-cont-desc').textContent=desc;
+  var aiDiv=document.getElementById('bs-cont-ai');
+  if(aiDiv)aiDiv.style.display=(mostrarAI&&AUTOIMP)?'block':'none';
+  document.getElementById('bs-contingencia').classList.add('show');
+}
+function cerrarBsContingencia(){
+  document.getElementById('bs-contingencia').classList.remove('show');
+}
 function elegirTipoFactura(){
   var tieneFE=!!(ISABFE_URL);
   var tieneAI=!!(AUTOIMP);
@@ -3001,6 +3015,25 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/gestfact-demo/sw.js').catch(function(){});
 }
 </script>
+
+<!-- CONTINGENCIA / ERROR FE -->
+<div class="bottom-sheet-overlay" id="bs-contingencia">
+  <div class="bottom-sheet">
+    <div class="bs-title" id="bs-cont-titulo"></div>
+    <div class="bs-sub" id="bs-cont-desc" style="margin-bottom:16px;line-height:1.5;"></div>
+    <div id="bs-cont-ai" style="display:none;">
+      <button class="bs-btn ai" onclick="cerrarBsContingencia();abrirFacturaAutoimp()">
+        <span class="bs-icon">&#128424;</span>
+        <div><div class="bs-label">Emitir por Autoimpresor ahora</div><div class="bs-desc">Factura física para el cliente — el CDC se envía a SIFEN cuando vuelva</div></div>
+      </button>
+    </div>
+    <button class="bs-btn" style="border-color:#43a047;" onclick="cerrarBsContingencia()">
+      <span class="bs-icon">&#10003;</span>
+      <div><div class="bs-label">Entendido — esperar la FE</div><div class="bs-desc">El sistema reintenta solo. No se requiere acción.</div></div>
+    </button>
+    <button class="bs-cancel" onclick="cerrarBsContingencia()">Cerrar</button>
+  </div>
+</div>
 
 <!-- SELECTOR TIPO FACTURA -->
 <div class="bottom-sheet-overlay" id="bs-factura">
