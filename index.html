@@ -2624,7 +2624,7 @@ function abrirFacturaAutoimp(){
   if(!AUTOIMP){alert('Autoimpresor no habilitado. Contactá a IsabSoft para activarlo.');return;}
   var ord=ordenes.find(function(o){return o.id===currentOrdenId;});
   if(!ord){alert('No hay orden activa.');return;}
-  if(ord.ai_numero){if(!confirm('⚠️ Esta orden ya tiene factura emitida:\n'+ord.ai_numero+'\n\n¿Emitir una nueva factura igualmente?'))return;}
+  if(ord.ai_numero){alert('⚠️ Esta orden ya tiene factura emitida: '+ord.ai_numero+'\n\nPara corregirla, primero anulá la factura anterior desde la pantalla de Factura.');return;}
   var numSeq=siguienteNumFactura();
   var numFmt=AUTOIMP.serie+'-'+String(numSeq).padStart(7,'0');
   var hoy=new Date();
