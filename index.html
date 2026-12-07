@@ -2716,6 +2716,15 @@ function imprimirFactura(){
   }
   v.document.write(docCompleto);v.document.close();v.focus();
 }
+function _fmtAhora(){
+  var d=new Date();
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function _dispositivoInfo(){
+  var ua=navigator.userAgent;
+  var plat=ua.indexOf('Android')>=0?'Android':(/iPad|iPhone|iPod/.test(ua))?'iOS':'PC';
+  return (CLIENT_NOMBRE||'GestFact')+'/'+plat;
+}
 function anularFacturaDesdeOrden(ordId){
   var ord=ordenes.find(function(o){return o.id===ordId;});
   if(!ord||!ord.ai_numero){alert('No hay factura emitida en esta orden.');return;}
@@ -2723,10 +2732,9 @@ function anularFacturaDesdeOrden(ordId){
   if(!motivo||!motivo.trim()){alert('El motivo es obligatorio para anular una factura.');return;}
   if(!confirm('¿Confirmar anulación de factura '+ord.ai_numero+'?\nMotivo: '+motivo.trim()+'\n\nEl número quedará inutilizable. No se puede deshacer.'))return;
   var numAnulado=ord.ai_numero;
-  ord.ai_anulada=true;
-  ord.ai_motivo_anulacion=motivo.trim();
-  ord.estado='presupuesto';
-  apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),estado:'presupuesto'}});
+  var fechaAn=_fmtAhora();var dispAn=_dispositivoInfo();
+  ord.ai_anulada=true;ord.ai_motivo_anulacion=motivo.trim();ord.ai_fecha_anulacion=fechaAn;ord.ai_anulado_por=dispAn;ord.estado='presupuesto';
+  apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),ai_fecha_anulacion:fechaAn,ai_anulado_por:dispAn,estado:'presupuesto'}});
   alert('Factura '+numAnulado+' anulada.\nRecordá marcar las copias en papel como ANULADO.\nPodés emitir la nueva desde esta orden.');
   openOrden(ordenes.indexOf(ord));
 }
@@ -2741,12 +2749,11 @@ function anularFactura(){
   if(!motivo||!motivo.trim()){alert('El motivo es obligatorio para anular una factura.');return;}
   if(!confirm('¿Confirmar anulación de factura '+currentFactNum+'?\nMotivo: '+motivo.trim()+'\n\nEl número quedará inutilizable. No se puede deshacer.'))return;
   var numAnulado=currentFactNum;
+  var fechaAn=_fmtAhora();var dispAn=_dispositivoInfo();
   var ord=ordenes.find(function(o){return o.id===currentOrdenId;});
   if(ord){
-    ord.ai_anulada=true;
-    ord.ai_motivo_anulacion=motivo.trim();
-    ord.estado='presupuesto';
-    apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),estado:'presupuesto'}});
+    ord.ai_anulada=true;ord.ai_motivo_anulacion=motivo.trim();ord.ai_fecha_anulacion=fechaAn;ord.ai_anulado_por=dispAn;ord.estado='presupuesto';
+    apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),ai_fecha_anulacion:fechaAn,ai_anulado_por:dispAn,estado:'presupuesto'}});
   }
   currentFactNum='';currentFactSeq=0;
   document.getElementById('fact-box').innerHTML='';
