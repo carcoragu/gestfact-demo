@@ -1058,7 +1058,7 @@ function loadAllData(){
     } else {
       clientes=[];
     }
-    if(r.ordenes&&r.ordenes.length){ordenes=r.ordenes.map(function(o){return{id:String(o.id||''),cliente:String(o.cliente||''),vehiculo:String(o.vehiculo||''),patente:String(o.patente||''),km:String(o.km||''),anio:String(o.anio||''),servicio:String(o.servicio||''),items:String(o.items||'[]'),monto:Number(o.monto)||0,estado:String(o.estado||'presupuesto'),estado_pres:String(o.estado_pres||'pendiente'),fecha:String(o.fecha||''),cobrado:(o.cobrado==='true'||o.cobrado===true),ai_numero:String(o.ai_numero||'')};});}else{ordenes=[];}
+    if(r.ordenes&&r.ordenes.length){ordenes=r.ordenes.map(function(o){return{id:String(o.id||''),cliente:String(o.cliente||''),vehiculo:String(o.vehiculo||''),patente:String(o.patente||''),km:String(o.km||''),anio:String(o.anio||''),servicio:String(o.servicio||''),items:String(o.items||'[]'),monto:Number(o.monto)||0,estado:String(o.estado||'presupuesto'),estado_pres:String(o.estado_pres||'pendiente'),fecha:String(o.fecha||''),cobrado:(o.cobrado==='true'||o.cobrado===true),ai_numero:String(o.ai_numero||''),ai_anulada:(o.ai_anulada==='true'||o.ai_anulada===true),ai_motivo_anulacion:String(o.ai_motivo_anulacion||'')};});}else{ordenes=[];}
     if(r.stock&&r.stock.length){stockItems=r.stock.map(function(s){return{id:String(s.id||''),nombre:String(s.nombre||''),marca:String(s.marca||''),qty:Number(s.qty)||0,min:Number(s.min)||0,unit:String(s.unit||'unidades'),precio:Number(s.precio)||0,costo:Number(s.costo)||0};});}
     if(r.egresos&&r.egresos.length){egresos=r.egresos.map(function(e){return{id:String(e.id||''),descripcion:String(e.descripcion||''),categoria:String(e.categoria||'Otros'),monto:Number(e.monto)||0,fecha:String(e.fecha||'')};});}
     if(r.fotos&&r.fotos.length){fotosKm=r.fotos.map(function(f){var prev=fotosKm.find(function(p){return p.id===String(f.id);});return{id:String(f.id||''),nropre:String(f.nropre||''),patente:String(f.patente||''),km:String(f.km||''),tipo:String(f.tipo||'entrada'),foto_data:String(f.foto_data||'')||(prev?String(prev.foto_data||''):''),fecha:String(f.fecha||'')};});}
@@ -1872,7 +1872,7 @@ function openOrden(i){
     '<button class="btn btn-primary btn-block" onclick="verPresupuestoActual()">Ver / Imprimir Presupuesto</button>'+
     '<button class="btn btn-outline btn-block" onclick="abrirFotoKM(\''+ord.id+'\',\''+(ord.patente||'')+'\',\''+(ord.km||'')+'\')">&#128247; Foto KM</button>'+
     '<button class="btn btn-outline btn-block" onclick="editarOrden()">&#9998; Editar Orden</button>'+
-    (ISABFE_URL?(ord.fe_cdc?'<div style="background:#0d2137;border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.82rem;color:#f59e0b;">✅ FE emitida · '+ord.fe_numero+' · <a href="'+(ord.fe_kude||'https://ekuatia.set.gov.py/consultas/qr?nVersion=150&Id='+ord.fe_cdc)+'" target="_blank" style="color:#60a5fa;">Ver KUDE</a></div>':'<button class="btn btn-block" style="background:#f59e0b;color:#1a1a1a;font-weight:700;margin-bottom:6px;" onclick="emitirFE()">⚡ Emitir Factura Electrónica</button>'):(ord.ai_numero?'<div style="background:#0d2137;border:1px solid #4caf50;border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.82rem;color:#4caf50;">✅ Factura emitida · '+ord.ai_numero+'</div>':'<button class="btn btn-green btn-block" onclick="elegirTipoFactura()">Generar Factura SET DNIT</button>'))+
+    (ISABFE_URL?(ord.fe_cdc?'<div style="background:#0d2137;border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.82rem;color:#f59e0b;">✅ FE emitida · '+ord.fe_numero+' · <a href="'+(ord.fe_kude||'https://ekuatia.set.gov.py/consultas/qr?nVersion=150&Id='+ord.fe_cdc)+'" target="_blank" style="color:#60a5fa;">Ver KUDE</a></div>':'<button class="btn btn-block" style="background:#f59e0b;color:#1a1a1a;font-weight:700;margin-bottom:6px;" onclick="emitirFE()">⚡ Emitir Factura Electrónica</button>'):(ord.ai_numero&&!ord.ai_anulada?'<div style="background:#0d2137;border:1px solid #4caf50;border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.82rem;color:#4caf50;">✅ Factura emitida · '+ord.ai_numero+'</div>':ord.ai_numero&&ord.ai_anulada?'<div style="background:#0d2137;border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.82rem;color:#f5a623;">⚠️ Anulada · '+ord.ai_numero+(ord.ai_motivo_anulacion?' · '+ord.ai_motivo_anulacion:'')+'</div><button class="btn btn-green btn-block" onclick="elegirTipoFactura()">Emitir nueva Factura SET DNIT</button>':'<button class="btn btn-green btn-block" onclick="elegirTipoFactura()">Generar Factura SET DNIT</button>'))+
     '<button class="btn btn-wa btn-block" onclick="notificarOrdenWA()">&#128172; Notificar por WhatsApp</button>'+
     '<button class="btn btn-block" style="background:#c62828;color:#fff;margin-top:6px;" onclick="eliminarOrden()">&#128465; Eliminar Orden</button>'+
     (function(){var fs=fotosKm.filter(function(f){return f.nropre===String(ord.id)||f.patente===(ord.patente||'').toUpperCase();});if(!fs.length)return'';return'<div class="card" style="margin-top:8px"><div class="card-title">Fotos KM ('+fs.length+')</div>'+fs.map(function(f){var thumb=f.foto_data?'<div onclick="verFotoFull(\''+f.foto_data+'\')" style="flex-shrink:0;cursor:pointer;"><img src="'+_lh3(f.foto_data)+'" style="width:48px;height:48px;object-fit:cover;border-radius:6px;" /></div>':'<div style="width:48px;height:48px;background:#1e3a5f;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;">&#128247;</div>';var fec=f.fecha||'';if(fec.indexOf('T')>0){try{var d=new Date(fec);fec=String(d.getDate()).padStart(2,'0')+'/'+(String(d.getMonth()+1).padStart(2,'0'))+'/'+d.getFullYear()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}catch(e){}}return'<div class="list-item" style="gap:10px;padding:8px 0;">'+thumb+'<div class="list-info"><div style="font-size:.82rem;font-weight:700;">'+(f.tipo==='salida'?'Salida':'Entrada')+' &mdash; '+(f.km?f.km+' km':'Sin km')+'</div><div style="font-size:.7rem;color:#8b949e;">'+fec+'</div></div></div>';}).join('')+'</div>';})();
@@ -2624,7 +2624,7 @@ function abrirFacturaAutoimp(){
   if(!AUTOIMP){alert('Autoimpresor no habilitado. Contactá a IsabSoft para activarlo.');return;}
   var ord=ordenes.find(function(o){return o.id===currentOrdenId;});
   if(!ord){alert('No hay orden activa.');return;}
-  if(ord.ai_numero){alert('⚠️ Esta orden ya tiene factura emitida: '+ord.ai_numero+'\n\nPara corregirla, primero anulá la factura anterior desde la pantalla de Factura.');return;}
+  if(ord.ai_numero&&!ord.ai_anulada){alert('⚠️ Esta orden ya tiene factura emitida: '+ord.ai_numero+'\n\nPara corregirla, primero anulá la factura anterior desde la pantalla de Factura.');return;}
   var numSeq=siguienteNumFactura();
   var numFmt=AUTOIMP.serie+'-'+String(numSeq).padStart(7,'0');
   var hoy=new Date();
@@ -2712,17 +2712,21 @@ function imprimirFactura(){
 }
 function anularFactura(){
   if(!currentFactNum){alert('No hay factura activa.');return;}
-  if(confirm('¿Confirmar anulación de factura '+currentFactNum+'?\nEl número quedará registrado como anulado.')){
-    if(AUTOIMP&&currentFactSeq){
-      var key=STORE_PREFIX+'autoimp_seq';
-      var cur=parseInt(localStorage.getItem(key)||'0');
-      if(cur===currentFactSeq)localStorage.setItem(key,String(currentFactSeq-1));
-    }
-    currentFactNum='';currentFactSeq=0;
-    document.getElementById('fact-box').innerHTML='';
-    alert('Factura anulada.');
-    go('s-presupuesto');
+  var motivo=prompt('Motivo de anulación (obligatorio):');
+  if(!motivo||!motivo.trim()){alert('El motivo es obligatorio para anular una factura.');return;}
+  if(!confirm('¿Confirmar anulación de factura '+currentFactNum+'?\nMotivo: '+motivo.trim()+'\n\nEl número quedará inutilizable. No se puede deshacer.'))return;
+  var numAnulado=currentFactNum;
+  var ord=ordenes.find(function(o){return o.id===currentOrdenId;});
+  if(ord){
+    ord.ai_anulada=true;
+    ord.ai_motivo_anulacion=motivo.trim();
+    ord.estado='presupuesto';
+    apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),estado:'presupuesto'}});
   }
+  currentFactNum='';currentFactSeq=0;
+  document.getElementById('fact-box').innerHTML='';
+  alert('Factura '+numAnulado+' anulada.\nRecordá marcar las copias en papel como ANULADO.\nPodés emitir la nueva desde la orden.');
+  go('s-orden-det');
 }
 
 function addMsg(txt,type){
