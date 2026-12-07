@@ -1568,8 +1568,8 @@ function editarCliente(i){
 function eliminarOrden(){
   if(!currentOrdenId)return;
   var _ordDel=ordenes.find(function(o){return o.id===currentOrdenId;});
-  if(_ordDel&&_ordDel.ai_numero&&_ordDel.ai_anulada!==true&&_ordDel.ai_anulada!=='true'){
-    alert('Esta orden tiene una factura emitida ('+_ordDel.ai_numero+'). Primero anulá la factura antes de eliminar la orden.');
+  if(_ordDel&&_ordDel.ai_numero){
+    alert('Esta orden tiene una factura registrada ('+_ordDel.ai_numero+'). Las órdenes facturadas no pueden eliminarse.');
     return;
   }
   if(!confirm('¿Eliminar esta orden?'))return;
