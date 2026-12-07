@@ -2682,7 +2682,7 @@ function abrirFacturaAutoimp(){
   if(_ordMark){
     _ordMark.ai_numero=numFmt;
     _ordMark.estado='facturado';
-    apiFire({action:'updateOrden',id:_ordMark.id,fields:{ai_numero:numFmt,estado:'facturado'}});
+    apiFire({action:'updateOrden',id:_ordMark.id,fields:{ai_numero:numFmt}});
   }
   go('s-factura');
 }
