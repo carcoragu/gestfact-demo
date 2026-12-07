@@ -2680,9 +2680,9 @@ function abrirFacturaAutoimp(){
   currentFactNum=numFmt;currentFactSeq=numSeq;
   var _ordMark=ordenes.find(function(o){return o.id===currentOrdenId;});
   if(_ordMark){
-    _ordMark.ai_numero=numFmt;
-    _ordMark.estado='facturado';
-    apiFire({action:'updateOrden',id:_ordMark.id,fields:{ai_numero:numFmt}});
+    var _fechaEm=_fmtAhora();var _dispEm=_dispositivoInfo();
+    _ordMark.ai_numero=numFmt;_ordMark.ai_fecha_emision=_fechaEm;_ordMark.ai_emitido_por=_dispEm;_ordMark.estado='facturado';
+    apiFire({action:'updateOrden',id:_ordMark.id,fields:{ai_numero:numFmt,ai_fecha_emision:_fechaEm,ai_emitido_por:_dispEm}});
   }
   go('s-factura');
 }
