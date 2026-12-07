@@ -525,28 +525,30 @@ input,textarea,select{-webkit-user-select:text!important;user-select:text!import
 
 <!-- LIBRO DE VENTAS -->
 <div class="screen" id="s-libro">
-  <div class="topbar"><button class="menu-btn" onclick="go('s-dashboard')">&#8249;</button><span class="title">Libro de Ventas -- Mayo 2026</span></div>
+  <div class="topbar"><button class="menu-btn" onclick="go('s-dashboard')">&#8249;</button><span class="title" id="libro-titulo">Libro de Ventas</span></div>
   <div class="content">
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <select id="libro-mes" class="form-input" style="flex:1;" onchange="renderLibro()">
+        <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+        <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+        <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+        <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+      </select>
+      <select id="libro-anio" class="form-input" style="flex:1;" onchange="renderLibro()">
+        <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option>
+      </select>
+    </div>
     <div class="card" style="overflow-x:auto;padding:12px;">
       <table class="libro-table">
-        <thead><tr><th>Nro.</th><th>Fecha</th><th>Cliente</th><th>RUC/CI</th><th>Exentas</th><th>IVA 5%</th><th>IVA 10%</th><th>Total</th></tr></thead>
-        <tbody>
-          <tr><td>F-0086</td><td>05/05</td><td>Luis Benitez</td><td>2.345.678</td><td>--</td><td>--</td><td>520.000</td><td>520.000</td></tr>
-          <tr><td>F-0087</td><td>12/05</td><td>Ana Gonzalez</td><td>4.567.890</td><td>--</td><td>--</td><td>280.000</td><td>280.000</td></tr>
-          <tr><td>F-0088</td><td>18/05</td><td>Gaston Perez</td><td>1.234.567</td><td>--</td><td>--</td><td>1.200.000</td><td>1.200.000</td></tr>
-          <tr><td>F-0089</td><td>25/05</td><td>Carlos Sanchez</td><td>3.456.789</td><td>--</td><td>--</td><td>395.000</td><td>395.000</td></tr>
-        </tbody>
+        <thead><tr><th>Nro.</th><th>Fecha</th><th>Cliente</th><th>RUC/CI</th><th>IVA 10%</th><th>Total</th><th></th></tr></thead>
+        <tbody id="libro-tbody"><tr><td colspan="7" style="text-align:center;color:#999;padding:16px;">Sin facturas</td></tr></tbody>
       </table>
     </div>
     <div class="libro-total">
-      <div class="libro-total-row"><span>Sub-total Exentas:</span><span>Gs. --</span></div>
-      <div class="libro-total-row"><span>Sub-total IVA 5%:</span><span>Gs. --</span></div>
-      <div class="libro-total-row"><span>Sub-total IVA 10% (gravado):</span><span>Gs. 2.395.000</span></div>
-      <div class="libro-total-row"><span>IVA 10% a declarar:</span><span>Gs. 217.727</span></div>
-      <div class="libro-total-row grand"><span>TOTAL MAYO 2026:</span><span>Gs. 2.395.000</span></div>
+      <div class="libro-total-row"><span>IVA 10% a declarar:</span><span id="libro-total-iva">Gs. 0</span></div>
+      <div class="libro-total-row grand"><span id="libro-total-label">TOTAL:</span><span id="libro-total-monto">Gs. 0</span></div>
     </div>
-    <button class="btn btn-primary btn-block" onclick="alert('Exportado para presentacion SET DNIT!')">&#128228; Exportar para SET DNIT</button>
-    <button class="btn btn-outline btn-block" onclick="alert('Libro exportado en Excel!')">&#128202; Exportar Excel / CSV</button>
+    <button class="btn btn-outline btn-block" onclick="exportarLibroCSV()">&#128202; Exportar CSV para contadora</button>
   </div>
   <div class="botnav">
     <button onclick="go('s-dashboard')"><span>&#127968;</span><span>Inicio</span></button>
@@ -1026,6 +1028,7 @@ var stockItems=[
   {id:'FI-COMB',nombre:'Filtro de combustible',marca:'Bosch',qty:1,min:3,unit:'unidades',precio:55000},
 ];
 var egresos=[];
+var libroVentas=[];
 var fotosKm=[];
 var stockEditId=null;
 var _fromPicker=false;
@@ -1061,6 +1064,7 @@ function loadAllData(){
     if(r.ordenes&&r.ordenes.length){ordenes=r.ordenes.map(function(o){return{id:String(o.id||''),cliente:String(o.cliente||''),vehiculo:String(o.vehiculo||''),patente:String(o.patente||''),km:String(o.km||''),anio:String(o.anio||''),servicio:String(o.servicio||''),items:String(o.items||'[]'),monto:Number(o.monto)||0,estado:String(o.estado||'presupuesto'),estado_pres:String(o.estado_pres||'pendiente'),fecha:String(o.fecha||''),cobrado:(o.cobrado==='true'||o.cobrado===true),ai_numero:String(o.ai_numero||''),ai_anulada:(o.ai_anulada==='true'||o.ai_anulada===true),ai_motivo_anulacion:String(o.ai_motivo_anulacion||'')};});}else{ordenes=[];}
     if(r.stock&&r.stock.length){stockItems=r.stock.map(function(s){return{id:String(s.id||''),nombre:String(s.nombre||''),marca:String(s.marca||''),qty:Number(s.qty)||0,min:Number(s.min)||0,unit:String(s.unit||'unidades'),precio:Number(s.precio)||0,costo:Number(s.costo)||0};});}
     if(r.egresos&&r.egresos.length){egresos=r.egresos.map(function(e){return{id:String(e.id||''),descripcion:String(e.descripcion||''),categoria:String(e.categoria||'Otros'),monto:Number(e.monto)||0,fecha:String(e.fecha||'')};});}
+    if(r.libro&&r.libro.length){libroVentas=r.libro.map(function(e){return{numero:String(e.numero||''),fecha:String(e.fecha||''),cliente:String(e.cliente||''),ruc:String(e.ruc||''),monto:Number(e.monto)||0,iva10:Number(e.iva10)||0,estado:String(e.estado||'EMITIDA'),motivo_anulacion:String(e.motivo_anulacion||''),emitido_por:String(e.emitido_por||''),orden_id:String(e.orden_id||'')};});}else{libroVentas=[];}
     if(r.fotos&&r.fotos.length){fotosKm=r.fotos.map(function(f){var prev=fotosKm.find(function(p){return p.id===String(f.id);});return{id:String(f.id||''),nropre:String(f.nropre||''),patente:String(f.patente||''),km:String(f.km||''),tipo:String(f.tipo||'entrada'),foto_data:String(f.foto_data||'')||(prev?String(prev.foto_data||''):''),fecha:String(f.fecha||'')};});}
     _persistAll();
     renderKPIs();
@@ -1586,6 +1590,7 @@ function go(id){
   if(id==='s-nuevo'){var _wp=_fromPicker;if(!_fromPicker)limpiarOrden();_fromPicker=false;if(!editandoOrden){var _ks=null;if(_wp){var _ksel=document.getElementById('orden-cliente-sel');_ks=_ksel&&_ksel.value&&_ksel.value!=='__placeholder__'?_ksel.value:null;}renderNuevoSelect(_ks||_preselClienteOrden);_preselClienteOrden=null;}}
   if(id==='s-egresos')renderEgresos();
   if(id==='s-presupuesto'){var _pl=document.getElementById('pres-logo');var _pe=document.getElementById('pres-empresa');if(_pl)_pl.src=EMPRESA_LOGO;if(_pe)_pe.textContent=EMPRESA_NOMBRE;}
+  if(id==='s-libro'){var hoy=new Date();var sm=document.getElementById('libro-mes');var sa=document.getElementById('libro-anio');if(sm)sm.value=String(hoy.getMonth()+1).padStart(2,'0');if(sa)sa.value=String(hoy.getFullYear());renderLibro();}
 }
 function openSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('overlay').classList.add('show');}
 function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
@@ -2681,8 +2686,14 @@ function abrirFacturaAutoimp(){
   var _ordMark=ordenes.find(function(o){return o.id===currentOrdenId;});
   if(_ordMark){
     var _fechaEm=_fmtAhora();var _dispEm=_dispositivoInfo();
+    var _reemision=(_ordMark.ai_anulada===true);
     _ordMark.ai_numero=numFmt;_ordMark.ai_fecha_emision=_fechaEm;_ordMark.ai_emitido_por=_dispEm;_ordMark.estado='facturado';
-    apiFire({action:'updateOrden',id:_ordMark.id,fields:{ai_numero:numFmt,ai_fecha_emision:_fechaEm,ai_emitido_por:_dispEm}});
+    var _fieldsOrden={ai_numero:numFmt,ai_fecha_emision:_fechaEm,ai_emitido_por:_dispEm};
+    if(_reemision){_ordMark.ai_anulada=false;_ordMark.ai_motivo_anulacion='';_fieldsOrden.ai_anulada='false';_fieldsOrden.ai_motivo_anulacion='';_fieldsOrden.ai_fecha_anulacion='';_fieldsOrden.ai_anulado_por='';}
+    apiFire({action:'updateOrden',id:_ordMark.id,fields:_fieldsOrden});
+    apiFire({action:'saveLibro',data:{numero:numFmt,fecha:fechaStr,cliente:_ordMark.cliente||'',ruc:(clientes.find(function(c){return c.nombre===_ordMark.cliente;})||{}).ruc||'',monto:total,iva10:iva10inc,estado:'EMITIDA',emitido_por:_dispEm,fecha_emision:_fechaEm,orden_id:_ordMark.id}});
+    libroVentas=libroVentas.filter(function(e){return e.numero!==numFmt;});
+    libroVentas.push({numero:numFmt,fecha:fechaStr,cliente:_ordMark.cliente||'',ruc:(clientes.find(function(c){return c.nombre===_ordMark.cliente;})||{}).ruc||'',monto:total,iva10:iva10inc,estado:'EMITIDA',emitido_por:_dispEm,orden_id:_ordMark.id});
   }
   go('s-factura');
 }
@@ -2735,6 +2746,9 @@ function anularFacturaDesdeOrden(ordId){
   var fechaAn=_fmtAhora();var dispAn=_dispositivoInfo();
   ord.ai_anulada=true;ord.ai_motivo_anulacion=motivo.trim();ord.ai_fecha_anulacion=fechaAn;ord.ai_anulado_por=dispAn;ord.estado='presupuesto';
   apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),ai_fecha_anulacion:fechaAn,ai_anulado_por:dispAn,estado:'presupuesto'}});
+  apiFire({action:'updateLibro',id:numAnulado,fields:{estado:'ANULADA',motivo_anulacion:motivo.trim(),fecha_anulacion:fechaAn,anulado_por:dispAn}});
+  var _lv=libroVentas.find(function(e){return e.numero===numAnulado;});
+  if(_lv){_lv.estado='ANULADA';_lv.motivo_anulacion=motivo.trim();}
   alert('Factura '+numAnulado+' anulada.\nRecordá marcar las copias en papel como ANULADO.\nPodés emitir la nueva desde esta orden.');
   openOrden(ordenes.indexOf(ord));
 }
@@ -2754,6 +2768,9 @@ function anularFactura(){
   if(ord){
     ord.ai_anulada=true;ord.ai_motivo_anulacion=motivo.trim();ord.ai_fecha_anulacion=fechaAn;ord.ai_anulado_por=dispAn;ord.estado='presupuesto';
     apiFire({action:'updateOrden',id:ord.id,fields:{ai_anulada:'true',ai_motivo_anulacion:motivo.trim(),ai_fecha_anulacion:fechaAn,ai_anulado_por:dispAn,estado:'presupuesto'}});
+    apiFire({action:'updateLibro',id:numAnulado,fields:{estado:'ANULADA',motivo_anulacion:motivo.trim(),fecha_anulacion:fechaAn,anulado_por:dispAn}});
+    var _lv2=libroVentas.find(function(e){return e.numero===numAnulado;});
+    if(_lv2){_lv2.estado='ANULADA';_lv2.motivo_anulacion=motivo.trim();}
   }
   currentFactNum='';currentFactSeq=0;
   document.getElementById('fact-box').innerHTML='';
@@ -2761,6 +2778,55 @@ function anularFactura(){
   go('s-orden-det');
 }
 
+function renderLibro(){
+  var hoy=new Date();
+  var sel_mes=document.getElementById('libro-mes');
+  var sel_anio=document.getElementById('libro-anio');
+  var mes=sel_mes?sel_mes.value:String(hoy.getMonth()+1).padStart(2,'0');
+  var anio=sel_anio?sel_anio.value:String(hoy.getFullYear());
+  var entries=libroVentas.filter(function(e){
+    var p=(e.fecha||'').split('/');
+    return p.length===3&&p[1]===mes&&p[2]===anio;
+  }).sort(function(a,b){return a.numero>b.numero?1:-1;});
+  var tbody=document.getElementById('libro-tbody');
+  if(!tbody)return;
+  if(!entries.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#999;padding:16px;">Sin facturas en este período</td></tr>';}else{
+    tbody.innerHTML=entries.map(function(e){
+      var an=e.estado==='ANULADA';
+      var st=an?'style="color:#bbb;text-decoration:line-through;"':'';
+      var estadoCell=an?'<td style="color:#e53935;font-size:.68rem;">ANULADA</td>':'<td style="color:#2e7d32;font-size:.68rem;">&#10003;</td>';
+      return '<tr '+st+'><td style="font-size:.7rem;">'+e.numero+'</td><td style="font-size:.72rem;">'+(e.fecha||'').substring(0,5)+'</td><td style="font-size:.72rem;">'+e.cliente+'</td><td style="font-size:.7rem;">'+(e.ruc||'--')+'</td><td style="font-size:.72rem;">'+fmtGs(Number(e.iva10||0))+'</td><td style="font-size:.72rem;">'+fmtGs(Number(e.monto||0))+'</td>'+estadoCell+'</tr>';
+    }).join('');
+  }
+  var emitidas=entries.filter(function(e){return e.estado!=='ANULADA';});
+  var totalMonto=emitidas.reduce(function(s,e){return s+Number(e.monto||0);},0);
+  var totalIva=emitidas.reduce(function(s,e){return s+Number(e.iva10||0);},0);
+  var meses=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var tit=document.getElementById('libro-titulo');if(tit)tit.textContent='Libro de Ventas — '+meses[parseInt(mes)]+' '+anio;
+  var lbl=document.getElementById('libro-total-label');if(lbl)lbl.textContent='TOTAL '+meses[parseInt(mes)].toUpperCase()+' '+anio+':';
+  var elIva=document.getElementById('libro-total-iva');if(elIva)elIva.textContent=fmtGs(totalIva);
+  var elMonto=document.getElementById('libro-total-monto');if(elMonto)elMonto.textContent=fmtGs(totalMonto);
+}
+function exportarLibroCSV(){
+  var hoy=new Date();
+  var sel_mes=document.getElementById('libro-mes');
+  var sel_anio=document.getElementById('libro-anio');
+  var mes=sel_mes?sel_mes.value:String(hoy.getMonth()+1).padStart(2,'0');
+  var anio=sel_anio?sel_anio.value:String(hoy.getFullYear());
+  var entries=libroVentas.filter(function(e){
+    var p=(e.fecha||'').split('/');
+    return p.length===3&&p[1]===mes&&p[2]===anio;
+  }).sort(function(a,b){return a.numero>b.numero?1:-1;});
+  var csv='Numero,Fecha,Cliente,RUC/CI,Monto,IVA 10%,Estado,Motivo Anulacion,Emitido Por\n';
+  csv+=entries.map(function(e){
+    return [e.numero,e.fecha,'"'+e.cliente+'"',e.ruc||'',e.monto,e.iva10,e.estado,'"'+(e.motivo_anulacion||'')+'"',e.emitido_por||''].join(',');
+  }).join('\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='libro_ventas_'+mes+'_'+anio+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+}
 function addMsg(txt,type){
   var m=document.getElementById('chatMsgs');
   var d=document.createElement('div');d.className='msg '+type;
