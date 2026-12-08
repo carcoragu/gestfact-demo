@@ -2624,6 +2624,19 @@ function cerrarBsFactura(){
   if(feBtn){feBtn.disabled=false;feBtn.style.opacity='1';}
   if(feDesc)feDesc.textContent='Verificando servidor...';
 }
+function numLetras(n){
+  var u=['','UN','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE'];
+  var d=['','','VEINTE','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+  var c=['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+  function d2(x){if(x<20)return u[x]||'';var t=Math.floor(x/10),r=x%10;return d[t]+(r?' Y '+u[r]:'');}
+  function c3(x){if(!x)return '';var h=Math.floor(x/100),r=x%100;return (h===1&&!r?'CIEN':h?c[h]+(r?' ':'')+d2(r):d2(r)).trim();}
+  n=Math.round(n);if(!n)return 'CERO GUARANÍES';
+  var s='';
+  if(n>=1000000){var m=Math.floor(n/1000000);s+=(m===1?'UN MILLÓN':c3(m)+' MILLONES')+' ';n%=1000000;}
+  if(n>=1000){var t2=Math.floor(n/1000);s+=(t2===1?'MIL':c3(t2)+' MIL')+' ';n%=1000;}
+  if(n>0)s+=c3(n);
+  return s.trim()+' GUARANÍES';
+}
 function siguienteNumFactura(){
   if(!AUTOIMP)return 1;
   var key=STORE_PREFIX+'autoimp_seq';
@@ -2652,54 +2665,86 @@ function abrirFacturaAutoimp(){
       '<td class="fc">'+qty+'</td>'+
       '<td>'+it.desc+'</td>'+
       '<td class="fr">'+fmtGs(pu)+'</td>'+
-      '<td class="fr" style="color:#aaa">--</td>'+
+      '<td class="fr">0</td>'+
+      '<td class="fr">0</td>'+
       '<td class="fr">'+fmtGs(sub)+'</td>'+
-      '<td class="fr" style="color:#aaa">--</td>'+
     '</tr>';
   }).join('');
+  var vehicInfo=(ord.vehiculo||'')+(ord.patente?' — Chapa: '+ord.patente:'')+(ord.km?' — Km: '+ord.km:'');
   var html=
-    '<table class="fh"><tr>'+
-      '<td class="fh-l">'+
-        '<div class="fh-nombre">'+EMPRESA_NOMBRE+'</div>'+
-        '<div class="fh-dato">RUC: '+AUTOIMP.ruc+'</div>'+
-        (EMPRESA_DIR?'<div class="fh-dato">'+EMPRESA_DIR+'</div>':'')+
-        (EMPRESA_TEL?'<div class="fh-dato">Tel: '+EMPRESA_TEL+'</div>':'')+
-      '</td>'+
-      '<td class="fh-r">'+
-        '<div class="fh-flabel">F A C T U R A</div>'+
-        '<div class="fh-fnro">'+numFmt+'</div>'+
-        '<div class="fh-dato">Timbrado: <strong>'+AUTOIMP.timbrado+'</strong></div>'+
-        '<div class="fh-dato">Vto: '+AUTOIMP.vence+'&nbsp;&nbsp;Fecha: <strong>'+fechaStr+'</strong></div>'+
-      '</td>'+
-    '</tr></table>'+
-    '<table class="fcli"><tr>'+
-      '<td><span class="fck">Sr.(es):</span> '+(cl.nombre||ord.cliente||'Consumidor Final')+'</td>'+
-      '<td><span class="fck">RUC/CI:</span> '+(cl.ruc||'--')+'</td>'+
-      (cl.dir?'<td><span class="fck">Dirección:</span> '+cl.dir+'</td>':'')+
-      '<td><span class="fck">Condición:</span> Contado</td>'+
-    '</tr></table>'+
-    '<table class="ft">'+
-      '<thead><tr>'+
-        '<th style="width:44px">Cant</th>'+
-        '<th>Descripción</th>'+
-        '<th class="fr" style="width:88px">P/U</th>'+
-        '<th class="fr" style="width:72px">Exentas</th>'+
-        '<th class="fr" style="width:88px">IVA 10%</th>'+
-        '<th class="fr" style="width:70px">IVA 5%</th>'+
-      '</tr></thead>'+
+    '<div class="fhdr">'+
+      '<div class="fhdr-emp">'+
+        '<div class="fhdr-nombre">'+EMPRESA_NOMBRE+'</div>'+
+        (EMPRESA_DIR?'<div>'+EMPRESA_DIR+'</div>':'')+
+        (EMPRESA_TEL?'<div>Tel: '+EMPRESA_TEL+'</div>':'')+
+        '<div>RUC: '+AUTOIMP.ruc+'</div>'+
+      '</div>'+
+      '<div class="fhdr-timb">'+
+        'Timbrado N&deg; <strong>'+AUTOIMP.timbrado+'</strong><br>'+
+        'Vigencia: al '+AUTOIMP.vence+'<br>'+
+        '<strong>Factura N&deg;: '+numFmt+'</strong>'+
+      '</div>'+
+    '</div>'+
+    '<table class="fcli">'+
+      '<tr>'+
+        '<td style="width:58%"><b>Se&ntilde;or(es):</b> '+(cl.nombre||ord.cliente||'Consumidor Final')+'</td>'+
+        '<td><b>R.U.C.:</b> '+(cl.ruc||'')+'</td>'+
+      '</tr>'+
+      '<tr>'+
+        '<td><b>Direcci&oacute;n:</b> '+(cl.dir||'')+'</td>'+
+        '<td><b>Fecha:</b> '+fechaStr+'&nbsp;&nbsp;<b>Condici&oacute;n:</b> Contado</td>'+
+      '</tr>'+
+    '</table>'+
+    '<table class="fitems">'+
+      '<colgroup><col style="width:8%"><col style="width:44%"><col style="width:14%"><col style="width:11%"><col style="width:11%"><col style="width:12%"></colgroup>'+
+      '<thead>'+
+        '<tr>'+
+          '<th rowspan="2">Cant.</th>'+
+          '<th rowspan="2">Descripci&oacute;n</th>'+
+          '<th rowspan="2" class="fr">Precio Unit.</th>'+
+          '<th colspan="3" class="fc">Valor de Venta</th>'+
+        '</tr>'+
+        '<tr>'+
+          '<th class="fr">Exentas</th>'+
+          '<th class="fr">5%</th>'+
+          '<th class="fr">10%</th>'+
+        '</tr>'+
+      '</thead>'+
       '<tbody>'+filasHtml+'</tbody>'+
     '</table>'+
-    '<table class="ftbl">'+
-      '<tr><td>Sub-total Exentas:</td><td>Gs. --</td></tr>'+
-      '<tr><td>Sub-total IVA 5%:</td><td>Gs. --</td></tr>'+
-      '<tr><td>Sub-total IVA 10%:</td><td>Gs. '+fmtGs(total)+'</td></tr>'+
-      '<tr><td>IVA 10% inclu&iacute;do:</td><td>Gs. '+fmtGs(iva10inc)+'</td></tr>'+
-      '<tr class="fttotal"><td>TOTAL:</td><td>Gs. '+fmtGs(total)+'</td></tr>'+
+    '<table class="ftot">'+
+      '<colgroup><col style="width:8%"><col style="width:44%"><col style="width:14%"><col style="width:11%"><col style="width:11%"><col style="width:12%"></colgroup>'+
+      '<tr>'+
+        '<td colspan="2" class="ftot-label">SUB-TOTAL</td>'+
+        '<td></td>'+
+        '<td class="fr">0</td>'+
+        '<td class="fr">0</td>'+
+        '<td class="fr">'+fmtGs(total)+'</td>'+
+      '</tr>'+
+      '<tr class="ftot-total">'+
+        '<td colspan="5">TOTAL A PAGAR Gs: <em>'+numLetras(total)+'</em></td>'+
+        '<td class="fr">'+fmtGs(total)+'</td>'+
+      '</tr>'+
+      '<tr>'+
+        '<td colspan="2" class="ftot-label">LIQUIDACI&Oacute;N DEL IVA</td>'+
+        '<td class="fc">10%</td>'+
+        '<td></td>'+
+        '<td></td>'+
+        '<td class="fr">'+fmtGs(iva10inc)+'</td>'+
+      '</tr>'+
     '</table>'+
-    '<div class="ffooter">'+
-      'Son: Gs. '+fmtGs(total)+' guaran&iacute;es<br/>'+
-      'Original: Cliente &mdash; Duplicado: Empresa &mdash; Triplicado: SET DNIT'+
-    '</div>';
+    '<table class="fref">'+
+      '<tr>'+
+        '<td colspan="2">Referencia: '+vehicInfo+'</td>'+
+        '<td>Autorizaci&oacute;n autoimpresor N&deg;: '+AUTOIMP.timbrado+'</td>'+
+      '</tr>'+
+      '<tr>'+
+        '<td>Fecha: _______________</td>'+
+        '<td>Firma: ___________________</td>'+
+        '<td>Aclaraci&oacute;n: ______________</td>'+
+      '</tr>'+
+    '</table>'+
+    '<div class="ffooter">ORIGINAL &mdash; CLIENTE &mdash; Fecha: '+fechaStr+'</div>';
   document.getElementById('fact-box').innerHTML=html;
   currentFactNum=numFmt;currentFactSeq=numSeq;
   var _ordMark=ordenes.find(function(o){return o.id===currentOrdenId;});
@@ -2720,32 +2765,29 @@ function imprimirFactura(){
   var box=document.getElementById('fact-box');
   if(!box||!box.innerHTML.trim()){alert('No hay factura generada. Usá el botón desde la orden de trabajo.');return;}
   var estilos=
-    '@page{size:A4 portrait;margin:14mm 16mm;}'+
+    '@page{size:A4 portrait;margin:10mm 8mm;}'+
     '*{box-sizing:border-box;margin:0;padding:0;}'+
-    'body{font-family:Arial,Helvetica,sans-serif;font-size:9pt;color:#1a1a1a;background:#fff;width:762px;margin:0 auto;padding:18px 24px;}'+
-    '.fh{width:100%;border-collapse:collapse;border-bottom:3px solid #1565c0;padding-bottom:10px;margin-bottom:10px;}'+
-    '.fh-l{vertical-align:top;padding:0 0 10px 0;}'+
-    '.fh-r{vertical-align:top;text-align:right;padding:0 0 10px 12px;white-space:nowrap;}'+
-    '.fh-nombre{font-size:11.5pt;font-weight:700;color:#1a1a1a;margin-bottom:4px;}'+
-    '.fh-dato{font-size:8pt;color:#555;margin-top:2px;}'+
-    '.fh-flabel{font-size:7pt;letter-spacing:3px;color:#999;text-transform:uppercase;margin-bottom:3px;}'+
-    '.fh-fnro{font-size:16pt;font-weight:700;color:#1565c0;white-space:nowrap;letter-spacing:0;margin-bottom:5px;}'+
-    '.fcli{width:100%;border-collapse:collapse;background:#f0f4ff;border:1px solid #cdd8f5;border-radius:3px;margin-bottom:10px;}'+
-    '.fcli td{padding:7px 11px;font-size:8.5pt;vertical-align:top;}'+
-    '.fck{font-weight:700;color:#333;}'+
-    '.ft{width:100%;border-collapse:collapse;font-size:8.5pt;margin-bottom:0;}'+
-    '.ft thead th{background:#1565c0;color:#fff;padding:6px 8px;text-align:left;font-weight:700;font-size:8pt;}'+
-    '.ft thead th.fr{text-align:right;}'+
-    '.ft tbody td{padding:5px 8px;border-bottom:1px solid #eaecf0;}'+
-    '.ft tbody tr:last-child td{border-bottom:none;}'+
-    '.ft tbody tr:nth-child(even) td{background:#f4f7ff;}'+
-    '.ft tbody td.fc{text-align:center;}'+
-    '.ft tbody td.fr{text-align:right;}'+
-    '.ftbl{margin-left:auto;border-collapse:collapse;font-size:9pt;margin-top:6px;margin-bottom:12px;}'+
-    '.ftbl td{padding:2.5px 8px;}'+
-    '.ftbl td:last-child{text-align:right;min-width:120px;}'+
-    '.fttotal td{font-size:12pt;font-weight:700;color:#1565c0;border-top:2px solid #1565c0;padding-top:6px !important;}'+
-    '.ffooter{border-top:1px dashed #ccc;padding-top:7px;margin-top:2px;font-size:7.5pt;color:#666;line-height:1.7;}'+
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:9pt;color:#000;background:#fff;width:762px;margin:0 auto;padding:14px 10px;}'+
+    '.fhdr{display:flex;align-items:center;justify-content:space-between;border:0.5pt solid #000;padding:5px 8px;margin-bottom:3px;}'+
+    '.fhdr-emp{flex:1;font-size:8pt;line-height:1.4;}'+
+    '.fhdr-nombre{font-size:10pt;font-weight:700;margin-bottom:2px;}'+
+    '.fhdr-timb{text-align:right;font-size:8pt;line-height:1.5;padding-left:10px;white-space:nowrap;}'+
+    '.fcli{width:100%;border-collapse:collapse;font-size:8pt;border:0.5pt solid #000;margin-bottom:3px;}'+
+    '.fcli td{border:0.5pt solid #000;padding:3px 5px;}'+
+    '.fitems{width:100%;border-collapse:collapse;font-size:8pt;table-layout:fixed;margin-bottom:0;}'+
+    '.fitems th,.fitems td{border:0.5pt solid #000;padding:2px 4px;}'+
+    '.fitems th{background:#f2f2f2;font-weight:700;text-align:center;}'+
+    '.fitems th.fr,.fitems td.fr{text-align:right;}'+
+    '.fitems th.fc,.fitems td.fc{text-align:center;}'+
+    '.ftot{width:100%;border-collapse:collapse;font-size:8pt;table-layout:fixed;}'+
+    '.ftot td{border:0.5pt solid #000;padding:2px 4px;}'+
+    '.ftot td.fr{text-align:right;}'+
+    '.ftot td.fc{text-align:center;}'+
+    '.ftot-label{font-weight:700;}'+
+    '.ftot-total td{font-weight:700;font-size:9pt;}'+
+    '.fref{width:100%;border-collapse:collapse;font-size:8pt;margin-top:4px;}'+
+    '.fref td{border:0.5pt solid #000;padding:3px 5px;}'+
+    '.ffooter{text-align:center;font-weight:700;font-size:9pt;margin-top:6px;}'+
     '.share-bar{position:sticky;top:0;z-index:999;background:#fff;padding:10px 0 14px;display:flex;gap:8px;margin-bottom:16px;}'+
     '@media print{.share-bar{display:none;}body{padding:0;}}';
   var sharebar='<div class="share-bar"><button id="btn-share-wa" onclick="compartirPDF()" style="flex:1;background:#25D366;color:#fff;border:none;padding:13px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;">📲 Compartir por WhatsApp</button><button onclick="window.print()" style="background:#607d8b;color:#fff;border:none;padding:13px 18px;border-radius:8px;font-size:16px;cursor:pointer;">🖸️</button></div>';
