@@ -2673,7 +2673,7 @@ function abrirFacturaAutoimp(){
     '</tr>';
   }).join('');
   var filaVacia='<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
-  var fillerCount=Math.max(0,9-items.length);
+  var fillerCount=Math.max(0,10-items.length);
   for(var _fi=0;_fi<fillerCount;_fi++)filasHtml+=filaVacia;
   var vehicStr=(ord.vehiculo?'VEHÍCULO: '+ord.vehiculo.toUpperCase():'')+(ord.patente?' - CHAPA: '+ord.patente.toUpperCase():'');
   var vigencia=(AUTOIMP.desde?AUTOIMP.desde+' al ':'')+AUTOIMP.vence;
