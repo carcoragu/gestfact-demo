@@ -2092,109 +2092,138 @@ function elegirEnvioPresupuesto(){
 }
 function imprimirPresupuesto(){
   var ord=ordenes.find(function(o){return o.id===currentOrdenId;});
-  if(!ord){var contenido=document.getElementById('print-pres');if(!contenido)return;var v=window.open('','_blank');if(!v){window.print();return;}v.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body>'+contenido.innerHTML+'</body></html>');v.document.close();v.focus();setTimeout(function(){v.print();},500);return;}
+  if(!ord){alert('No hay presupuesto activo.');return;}
   var cl=clientes.find(function(c){return c.nombre===ord.cliente;})||{};
   var items=[];try{items=JSON.parse(ord.items||'[]');}catch(e){}
-  if(!items.length)items=[{desc:ord.servicio||'Servicio',monto:ord.monto||0,cantidad:1}];
-  var filas=items.map(function(it){
-    return '<tr><td class="c-desc">'+(it.desc||'Servicio')+'</td><td class="c-cant">'+(it.cantidad||1)+'</td><td class="c-costo">'+fmtGs(it.monto)+'</td></tr>';
-  }).join('');
-  var ahora=new Date();
-  var stamp=String(ahora.getDate()).padStart(2,'0')+'/'+String(ahora.getMonth()+1).padStart(2,'0')+'/'+ahora.getFullYear()+' '+String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0')+':'+String(ahora.getSeconds()).padStart(2,'0');
-  var html=''+
-  '<div class="doc">'+
-    '<div class="doc-header">'+
-      '<img class="doc-logo" src="'+EMPRESA_LOGO+'"/>'+
-      '<div class="doc-contacto">'+
-        (EMPRESA_TEL?'<div><strong>CONTACTO:</strong> '+EMPRESA_TEL+'</div>':'')+
-        (EMPRESA_DIR?'<div><strong>DIRECCION:</strong> '+EMPRESA_DIR+'</div>':'')+
+  if(!items.length)items=[{desc:ord.servicio||'Servicio',monto:Number(ord.monto||0),cantidad:1,precio:Number(ord.monto||0)}];
+  var total=Number(ord.monto||0);
+  var fechaStr=ord.fecha?fmtFecha(ord.fecha):fmtFecha(new Date().toISOString().substring(0,10));
+  var presNum=String(ord.id||'').replace(/^#/,'');
+  var filasHtml='';
+  items.forEach(function(it){
+    var cant=Number(it.cantidad||1);
+    var pu=Number(it.precio||0)||Math.round(Number(it.monto||0)/cant);
+    var tot=Number(it.monto||0)||pu*cant;
+    filasHtml+='<tr><td class="fc">'+cant+'</td><td style="padding-left:4px;">'+(it.desc||'Servicio')+'</td><td class="fr">'+fmtGs(pu)+'</td><td class="fr">'+fmtGs(tot)+'</td></tr>';
+  });
+  var filaVacia='<tr style="height:14px"><td>&nbsp;</td><td></td><td></td><td></td></tr>';
+  var fillerCount=Math.max(0,10-items.length);
+  for(var _fi=0;_fi<fillerCount;_fi++)filasHtml+=filaVacia;
+  var iva10=Math.round(total/11);
+  var base10=total-iva10;
+  var totalLetras=numLetras(total);
+  var vehiculoLine=(ord.vehiculo||'')+(ord.patente||cl.patente?' - Chapa: '+(ord.patente||cl.patente||''):'')+(ord.km?' - Km: '+ord.km:'');
+  var bodyHtml=
+    '<div class="fhdr">'+
+      (EMPRESA_LOGO?'<div class="fhdr-logo"><img src="'+EMPRESA_LOGO+'" height="45" alt="Logo"></div>':'')+
+      '<div class="fhdr-emp">'+
+        '<div class="fhdr-nombre">'+EMPRESA_NOMBRE+'</div>'+
+        (EMPRESA_DIR?'<div>'+EMPRESA_DIR+'</div>':'')+
+        (EMPRESA_TEL?'<div>Tel: '+EMPRESA_TEL+'</div>':'')+
+      '</div>'+
+      '<div class="fhdr-timb">'+
+        '<span style="font-size:10pt;font-weight:700;">PRESUPUESTO</span><br>'+
+        '<strong>N&deg; '+presNum+'</strong>'+
       '</div>'+
     '</div>'+
-    '<hr class="doc-rule"/>'+
-    '<div class="doc-fecha">'+fmtFechaLarga(ord.fecha)+'</div>'+
-    '<div class="doc-dest">'+
-      '<div>Señores</div>'+
-      '<div class="doc-cliente">'+(ord.cliente||'').toUpperCase()+'</div>'+
-      '<div>Atn.</div>'+
-    '</div>'+
-    '<div class="doc-refline">'+
-      '<span class="doc-presente">PRESENTE</span>'+
-      '<span class="doc-ref">REF.: Presupuesto.</span>'+
-    '</div>'+
-    '<p class="doc-p">De nuestra consideración:</p>'+
-    '<p class="doc-p doc-indent">Tenemos el agrado de dirigirnos a Usted/es con el fin de poner a vuestra/su consideración el presente presupuesto de acuerdo a lo detallado a continuación:</p>'+
-    '<div class="doc-vehline">'+
-      '<span><strong>VEHICULO:</strong> '+(ord.vehiculo||'--').toUpperCase()+'</span>'+
-      '<span><strong>CHAPA:</strong> '+(ord.patente||cl.patente||'--').toUpperCase()+'</span>'+
-    '</div>'+
-    '<table class="doc-tabla">'+
-      '<thead><tr><th class="c-desc">DESCRIPCION</th><th class="c-cant">CANTIDAD</th><th class="c-costo">COSTO</th></tr></thead>'+
-      '<tbody>'+filas+'</tbody>'+
-      '<tfoot><tr><td colspan="2" class="doc-total-label">TOTAL IVA INCLUIDO</td><td class="c-costo doc-total-val">'+fmtGs(ord.monto)+'</td></tr></tfoot>'+
+    '<table class="fcli">'+
+      '<tr>'+
+        '<td colspan="3" style="font-size:7.5pt"><strong>Se&ntilde;or(es):</strong> '+(ord.cliente||'').toUpperCase()+'</td>'+
+        '<td style="font-size:7.5pt"><strong>Tel.:</strong> '+(cl.tel||'')+'</td>'+
+      '</tr>'+
+      '<tr>'+
+        '<td style="font-size:7.5pt"><strong>Veh&iacute;culo:</strong> '+(ord.vehiculo||'--')+'</td>'+
+        '<td style="font-size:7.5pt"><strong>Chapa:</strong> '+(ord.patente||cl.patente||'--')+'</td>'+
+        '<td style="font-size:7.5pt"><strong>Km.:</strong> '+(ord.km||'--')+'</td>'+
+        '<td style="font-size:7.5pt"><strong>Fecha:</strong> '+fechaStr+'</td>'+
+      '</tr>'+
     '</table>'+
-    '<p class="doc-p">Adjuntamos el/los presupuesto/s, con validez de 15 días para su apreciación y aprobación correspondiente.</p>'+
-    '<p class="doc-p">Sin otro motivo, quedamos a sus órdenes para todas las consultas, atentamente.</p>'+
-    '<div class="doc-firma">'+
-      '<div class="doc-firma-linea"></div>'+
-      '<div class="doc-firma-txt">Aprobado: Firma del Cliente</div>'+
-      '<div class="doc-firma-campo">Aclaración&nbsp;&nbsp;: ..................................................</div>'+
-      '<div class="doc-firma-campo">N&deg; C.I.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ..................................................</div>'+
-    '</div>'+
-    '<div class="doc-footer">'+
-      '<span>'+stamp+'</span>'+
-      '<span>N&deg; ORDEN '+(ord.id||'').replace(/^#/,'')+'</span>'+
-    '</div>'+
-  '</div>';
+    '<table class="fitems">'+
+      '<colgroup><col style="width:8%"><col style="width:55%"><col style="width:18%"><col style="width:19%"></colgroup>'+
+      '<thead><tr>'+
+        '<th>Cant.</th>'+
+        '<th style="text-align:left;padding-left:4px;">Descripci&oacute;n del Servicio / Repuesto</th>'+
+        '<th>Precio Unit.</th>'+
+        '<th>Total</th>'+
+      '</tr></thead>'+
+      '<tbody>'+filasHtml+'</tbody>'+
+    '</table>'+
+    '<table class="ftot">'+
+      '<colgroup><col style="width:67%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>'+
+      '<tbody>'+
+        '<tr>'+
+          '<td class="ftot-label" style="border-right:none;border-left:none;border-top:none;"></td>'+
+          '<td class="ftot-label" style="border-right:none;border-top:none;text-align:right;">SUB-TOTAL</td>'+
+          '<td class="fr">'+fmtGs(total)+'</td>'+
+        '</tr>'+
+        '<tr>'+
+          '<td colspan="2" style="font-weight:700;font-size:7.5pt;padding:3px 4px;">TOTAL A PAGAR: '+totalLetras+'</td>'+
+          '<td class="fr" style="font-weight:700;">'+fmtGs(total)+'</td>'+
+        '</tr>'+
+        '<tr>'+
+          '<td style="font-size:7.5pt;padding:2px 4px;">LIQUIDACI&Oacute;N DEL I.V.A. (10%)</td>'+
+          '<td class="fr" style="font-size:7.5pt;">'+fmtGs(base10)+'</td>'+
+          '<td class="fr" style="font-size:7.5pt;">'+fmtGs(iva10)+'</td>'+
+        '</tr>'+
+      '</tbody>'+
+    '</table>'+
+    '<table class="fref"><tr><td style="display:flex;justify-content:space-between;align-items:flex-start;border:1px solid #000;padding:5px 8px;">'+
+      '<div style="font-size:7.5pt;line-height:1.6;">'+
+        '<div>Referencia: '+vehiculoLine+'</div>'+
+        '<div style="margin-top:4px;">V&aacute;lido por <strong>15 d&iacute;as</strong> a partir de la fecha de emisi&oacute;n.</div>'+
+      '</div>'+
+      '<div style="text-align:center;font-size:7.5pt;min-width:160px;">'+
+        'Firma del Cliente:<br>'+
+        '<div style="border-top:1px solid #000;width:140px;margin:14px auto 2px;"></div>'+
+        'Aclaraci&oacute;n: .....................................<br>'+
+        'N&deg; C.I.: ............................................'+
+      '</div>'+
+    '</td></tr></table>';
+  var mkCopy=function(label,dest){
+    return bodyHtml+'<div class="ffooter">'+label+' &mdash; '+dest+' &mdash; Fecha: '+fechaStr+'</div>';
+  };
   var estilos=
-    'body{font-family:Arial,Helvetica,sans-serif;background:#fff;color:#000;padding:14px;font-size:13px;}'+
-    '.doc-header{display:flex;justify-content:space-between;align-items:flex-start;}'+
-    '.doc-logo{height:70px;}'+
-    '.doc-contacto{text-align:right;font-size:12px;line-height:1.5;}'+
-    '.doc-rule{border:none;border-top:2px solid #000;margin:10px 0 16px;}'+
-    '.doc-fecha{text-align:right;margin-bottom:18px;}'+
-    '.doc-dest{margin-bottom:10px;}'+
-    '.doc-cliente{font-weight:700;}'+
-    '.doc-refline{display:flex;justify-content:space-between;margin:10px 0 14px;font-weight:700;}'+
-    '.doc-presente,.doc-ref{text-decoration:underline;}'+
-    '.doc-p{margin:8px 0;line-height:1.5;}'+
-    '.doc-indent{text-indent:28px;}'+
-    '.doc-vehline{display:flex;justify-content:space-between;font-weight:700;margin:14px 0 6px;}'+
-    '.doc-tabla{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:12.5px;}'+
-    '.doc-tabla th{background:#d9d9d9;border:1px solid #999;padding:6px 8px;text-align:left;}'+
-    '.doc-tabla td{border:1px solid #999;padding:5px 8px;}'+
-    '.c-cant{text-align:center;width:90px;}'+
-    '.c-costo{text-align:right;width:120px;}'+
-    '.doc-total-label{text-align:right;font-weight:700;border:1px solid #999;}'+
-    '.doc-total-val{font-weight:700;}'+
-    '.doc-firma{margin-top:30px;text-align:center;}'+
-    '.doc-firma-linea{border-top:1px solid #000;width:280px;margin:0 auto 6px;}'+
-    '.doc-firma-txt{font-weight:700;margin-bottom:10px;}'+
-    '.doc-firma-campo{text-align:left;max-width:340px;margin:0 auto;font-size:12px;}'+
-    '.doc-footer{display:flex;justify-content:space-between;margin-top:20px;padding-top:8px;border-top:1px solid #ccc;font-size:10px;color:#555;}'+
-    '.share-bar{position:sticky;top:0;z-index:999;background:#fff;padding:10px 0 14px;display:flex;gap:8px;margin-bottom:20px;}'+
-    '@media print{body{padding:0;}.share-bar{display:none;}}';
-  var sharebar='<div class="share-bar"><button id="btn-share-wa" onclick="compartirPDF()" style="flex:1;background:#25D366;color:#fff;border:none;padding:13px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;">📲 Compartir por WhatsApp</button><button onclick="window.print()" style="background:#607d8b;color:#fff;border:none;padding:13px 18px;border-radius:8px;font-size:16px;cursor:pointer;">🖨️</button></div>';
-  var shareScript='<script>async function compartirPDF(){var btn=document.getElementById("btn-share-wa");btn.textContent="⏳ Generando PDF...";btn.disabled=true;try{if(typeof html2canvas!=="undefined"&&window.jspdf){var el=document.querySelector(".doc");var canvas=await html2canvas(el,{scale:2,useCORS:true,allowTaint:true,logging:false,width:el.scrollWidth,windowWidth:el.scrollWidth});var pdf=new window.jspdf.jsPDF("p","mm","a4");var iw=210,ih=(canvas.height*iw)/canvas.width,pg=297,hl=ih,pos=0,imgD=canvas.toDataURL("image/jpeg",0.92);pdf.addImage(imgD,"JPEG",0,0,iw,ih);hl-=pg;while(hl>60){pos=hl-ih;pdf.addPage();pdf.addImage(imgD,"JPEG",0,pos,iw,ih);hl-=pg;}var blob=pdf.output("blob");var file=new File([blob],"presupuesto.pdf",{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:document.title});}else{var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="presupuesto.pdf";document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}}else{var txt=document.querySelector(".doc").innerText;window.open("https://wa.me/?text="+encodeURIComponent(txt.substring(0,2000)),"_blank");}}catch(e){alert("No se pudo compartir: "+e.message);}btn.textContent="📲 Compartir por WhatsApp";btn.disabled=false;}<\/script>';
+    '@page{size:A4 portrait;margin:8mm 6mm 6mm 6mm;}'+
+    '*{box-sizing:border-box;margin:0;padding:0;}'+
+    'body{font-family:Arial,sans-serif;font-size:9.5pt;color:#000;background:#fff;margin:0;padding:0;}'+
+    '.fact-wrap{position:relative;min-height:92mm;margin:0 4mm;padding:4px;border-bottom:1px dashed #000;box-sizing:border-box;page-break-inside:avoid;}'+
+    '.corte{text-align:center;font-size:7pt;color:#555;margin:4px 0;}'+
+    '.fhdr{display:flex;align-items:center;justify-content:space-between;border:1px solid #000;padding:5px;margin-bottom:3px;}'+
+    '.fhdr-logo{margin-right:10px;}'+
+    '.fhdr-logo img{height:45px;}'+
+    '.fhdr-emp{flex:1;font-size:8pt;line-height:1.2;padding-left:5px;}'+
+    '.fhdr-nombre{font-size:9pt;font-weight:700;}'+
+    '.fhdr-timb{text-align:right;font-size:9pt;line-height:1.3;padding-left:5px;}'+
+    '.fcli{width:100%;border-collapse:collapse;font-size:8pt;border:0.5pt solid #000;margin-bottom:3px;}'+
+    '.fcli td{border:0.5pt solid #000;padding:3px 5px;}'+
+    '.fitems{width:100%;border-collapse:collapse;font-size:8pt;margin-top:3px;table-layout:fixed;}'+
+    '.fitems th,.fitems td{border:0.5pt solid #000;padding:2px;}'+
+    '.fitems th{background:#f2f2f2;font-weight:700;text-align:center;}'+
+    '.fitems td.fr{text-align:right;}'+
+    '.fitems td.fc{text-align:center;}'+
+    '.ftot{width:100%;border-collapse:collapse;font-size:8pt;margin-top:0;table-layout:fixed;}'+
+    '.ftot td{border:0.5pt solid #000;padding:2px 4px;}'+
+    '.ftot td.fr{text-align:right;}'+
+    '.ftot-label{font-weight:700;}'+
+    '.fref{width:100%;border-collapse:collapse;margin-top:4px;}'+
+    '.fref td{padding:0;}'+
+    '.ffooter{text-align:center;font-size:10px;font-weight:700;margin-top:3px;}'+
+    '.share-bar{position:sticky;top:0;z-index:999;background:#fff;padding:10px 0 14px;display:flex;gap:8px;margin-bottom:16px;}'+
+    '@media print{.share-bar{display:none;}body{zoom:0.75;-webkit-transform-origin:top left;margin:0;}@page{size:A4 portrait;margin:8mm 6mm 6mm 6mm;}.fact-wrap{margin-top:0!important;page-break-inside:avoid;}}';
+  var sharebar='<div class="share-bar"><button id="btn-share-wa" onclick="compartirPDF()" style="flex:1;background:#25D366;color:#fff;border:none;padding:13px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;">📲 Compartir por WhatsApp (ORIGINAL)</button><button onclick="window.print()" style="background:#607d8b;color:#fff;border:none;padding:13px 18px;border-radius:8px;font-size:16px;cursor:pointer;">🖨️ 2 copias</button></div>';
+  var shareScript='<script>async function compartirPDF(){var btn=document.getElementById("btn-share-wa");btn.textContent="Generando PDF...";btn.disabled=true;try{if(typeof html2canvas!=="undefined"&&window.jspdf){var el=document.getElementById("pres-content");var canvas=await html2canvas(el,{scale:2,useCORS:true,allowTaint:true,logging:false});var pdf=new window.jspdf.jsPDF("p","mm","a4");var iw=210,ih=(canvas.height*iw)/canvas.width,pg=297,hl=ih,pos=0,imgD=canvas.toDataURL("image/jpeg",0.92);pdf.addImage(imgD,"JPEG",0,0,iw,ih);hl-=pg;while(hl>60){pos=hl-ih;pdf.addPage();pdf.addImage(imgD,"JPEG",0,pos,iw,ih);hl-=pg;}var blob=pdf.output("blob");var file=new File([blob],"presupuesto.pdf",{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Presupuesto"});}else{var url=URL.createObjectURL(blob);window.open(url,"_blank");}}else{alert("Compartir no disponible");}}catch(e){alert("Error: "+e.message);}btn.textContent="📲 Compartir por WhatsApp (ORIGINAL)";btn.disabled=false;}<\/script>';
   var cdnScripts='<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>';
-  var docCompleto='<!DOCTYPE html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=800"/><title>Presupuesto '+(ord.id||'')+'</title>'+cdnScripts+'<style>'+estilos+'</style></head><body>'+sharebar+html+shareScript+'</body></html>';
-  // iOS PWA: window.open abre webview sin chrome → navegar blob URL abre Safari real con botón compartir
-  var esIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
-  if(esIOS){
-    try{
-      var blob=new Blob([docCompleto],{type:'text/html'});
-      var blobUrl=URL.createObjectURL(blob);
-      // Navegar al blob URL abre Safari browser con chrome completo (botón compartir → PDF)
-      window.location.href=blobUrl;
-    }catch(e){
-      window.print();
-    }
-    return;
-  }
-  var ventana=window.open('','_blank');
-  if(!ventana){window.print();return;}
-  ventana.document.write(docCompleto);
-  ventana.document.close();
-  ventana.focus();
+  var docCompleto=
+    '<!DOCTYPE html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=794"/><title>Presupuesto '+presNum+'</title>'+cdnScripts+'<style>'+estilos+'</style></head><body>'+
+    sharebar+
+    '<div id="pres-content"><div class="fact-wrap">'+mkCopy('ORIGINAL','CLIENTE')+'</div></div>'+
+    '<div class="corte">-------------------------------- CORTE --------------------------------</div>'+
+    '<div class="fact-wrap">'+mkCopy('DUPLICADO','ARCHIVO')+'</div>'+
+    shareScript+
+    '</body></html>';
+  var v=window.open('','_blank');
+  if(!v){window.location.href='data:text/html;charset=utf-8,'+encodeURIComponent(docCompleto);return;}
+  v.document.write(docCompleto);v.document.close();v.focus();
 }
 
 function pyNum(tel){
