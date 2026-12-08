@@ -2179,9 +2179,7 @@ function imprimirPresupuesto(){
         'N&deg; C.I.: ............................................'+
       '</div>'+
     '</td></tr></table>';
-  var mkCopy=function(label,dest){
-    return bodyHtml+'<div class="ffooter">'+label+' &mdash; '+dest+' &mdash; Fecha: '+fechaStr+'</div>';
-  };
+  var presBody=bodyHtml+'<div class="ffooter">PRESUPUESTO &mdash; Fecha: '+fechaStr+'</div>';
   var estilos=
     '@page{size:A4 portrait;margin:8mm 6mm 6mm 6mm;}'+
     '*{box-sizing:border-box;margin:0;padding:0;}'+
@@ -2216,9 +2214,9 @@ function imprimirPresupuesto(){
   var docCompleto=
     '<!DOCTYPE html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=794"/><title>Presupuesto '+presNum+'</title>'+cdnScripts+'<style>'+estilos+'</style></head><body>'+
     sharebar+
-    '<div id="pres-content"><div class="fact-wrap">'+mkCopy('ORIGINAL','CLIENTE')+'</div></div>'+
-    '<div class="corte">-------------------------------- CORTE --------------------------------</div>'+
-    '<div class="fact-wrap">'+mkCopy('DUPLICADO','ARCHIVO')+'</div>'+
+    '<div id="pres-content"><div class="fact-wrap">'+presBody+'</div></div>'+
+
+
     shareScript+
     '</body></html>';
   var v=window.open('','_blank');
@@ -2839,9 +2837,9 @@ function imprimirFactura(){
     '<!DOCTYPE html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=794"/><title>Factura '+currentFactNum+'</title>'+cdnScripts+'<style>'+estilos+'</style></head><body>'+
     sharebar+
     '<div id="fact-content"><div class="fact-wrap">'+mkCopy('ORIGINAL','CLIENTE')+'</div></div>'+
-    '<div class="corte">-------------------------------- CORTE --------------------------------</div>'+
-    '<div class="fact-wrap">'+mkCopy('DUPLICADO','ARCHIVO')+'</div>'+
-    '<div class="corte">-------------------------------- CORTE --------------------------------</div>'+
+
+
+
     '<div class="fact-wrap">'+mkCopy('TRIPLICADO','CONTABILIDAD')+'</div>'+
     shareScript+
     '</body></html>';
