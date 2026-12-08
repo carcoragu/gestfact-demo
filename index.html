@@ -2672,6 +2672,9 @@ function abrirFacturaAutoimp(){
       '<td class="fr">'+fmtGs(sub)+'</td>'+
     '</tr>';
   }).join('');
+  var filaVacia='<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
+  var fillerCount=Math.max(0,9-items.length);
+  for(var _fi=0;_fi<fillerCount;_fi++)filasHtml+=filaVacia;
   var vehicStr=(ord.vehiculo?'VEHÍCULO: '+ord.vehiculo.toUpperCase():'')+(ord.patente?' - CHAPA: '+ord.patente.toUpperCase():'');
   var vigencia=(AUTOIMP.desde?AUTOIMP.desde+' al ':'')+AUTOIMP.vence;
   var bodyHtml=
@@ -2693,11 +2696,11 @@ function abrirFacturaAutoimp(){
     '<table class="fcli">'+
       '<tr>'+
         '<td style="width:58%;font-size:10pt"><b>Se&ntilde;or(es):</b> '+(cl.nombre||ord.cliente||'Consumidor Final')+'</td>'+
-        '<td style="font-size:10pt"><b>Tel:</b> '+(cl.tel||'')+'&nbsp;&nbsp;&nbsp;&nbsp;<b>R.U.C.:</b> '+(cl.ruc||'')+'</td>'+
+        '<td style="font-size:10pt"><b>Tel:</b> '+(cl.tel||'')+' &mdash; <b>R.U.C.:</b> '+(cl.ruc||'')+'</td>'+
       '</tr>'+
       '<tr>'+
         '<td><b>Direcci&oacute;n:</b> '+(cl.dir||'')+'</td>'+
-        '<td style="white-space:nowrap"><b>Fecha Emisi&oacute;n:</b> '+fechaStr+'&nbsp;&nbsp;&nbsp;&nbsp;<b>Condici&oacute;n de Pago:</b> CONTADO&nbsp;&nbsp;&nbsp;&nbsp;<b>Nota de Remisi&oacute;n:</b> 0</td>'+
+        '<td style="white-space:nowrap"><b>Fecha Emisi&oacute;n:</b> '+fechaStr+' &mdash; <b>Condici&oacute;n de Pago:</b> CONTADO &mdash; <b>Nota de Remisi&oacute;n:</b> 0</td>'+
       '</tr>'+
     '</table>'+
     '<table class="fitems">'+
