@@ -2122,7 +2122,7 @@ function imprimirPresupuesto(){
         (EMPRESA_TEL?'<div>Tel: '+EMPRESA_TEL+'</div>':'')+
       '</div>'+
       '<div class="fhdr-timb">'+
-        '<span style="font-size:10pt;font-weight:700;">PRESUPUESTO</span><br>'+
+        'PRESUPUESTO<br>'+
         '<strong>N&deg; '+presNum+'</strong>'+
       '</div>'+
     '</div>'+
@@ -2152,13 +2152,13 @@ function imprimirPresupuesto(){
       '<colgroup><col style="width:67%"><col style="width:16.5%"><col style="width:16.5%"></colgroup>'+
       '<tbody>'+
         '<tr>'+
-          '<td class="ftot-label" style="border-right:none;border-left:none;border-top:none;"></td>'+
+          '<td style="border:none;"></td>'+
           '<td class="ftot-label" style="border-right:none;border-top:none;text-align:right;">SUB-TOTAL</td>'+
           '<td class="fr">'+fmtGs(total)+'</td>'+
         '</tr>'+
         '<tr>'+
-          '<td colspan="2" style="font-weight:700;font-size:7.5pt;padding:3px 4px;">TOTAL A PAGAR: '+totalLetras+'</td>'+
-          '<td class="fr" style="font-weight:700;">'+fmtGs(total)+'</td>'+
+          '<td colspan="2" class="ftot-total" style="padding:4px;">TOTAL A PAGAR: '+totalLetras+'</td>'+
+          '<td class="fr ftot-total">'+fmtGs(total)+'</td>'+
         '</tr>'+
         '<tr>'+
           '<td style="font-size:7.5pt;padding:2px 4px;">LIQUIDACI&Oacute;N DEL I.V.A. (10%)</td>'+
@@ -2186,23 +2186,23 @@ function imprimirPresupuesto(){
     'body{font-family:Arial,sans-serif;font-size:9.5pt;color:#000;background:#fff;margin:0;padding:0;}'+
     '.fact-wrap{position:relative;min-height:92mm;margin:0 4mm;padding:4px;border-bottom:1px dashed #000;box-sizing:border-box;page-break-inside:avoid;}'+
     '.corte{text-align:center;font-size:7pt;color:#555;margin:4px 0;}'+
-    '.fhdr{display:flex;align-items:center;justify-content:space-between;border:1px solid #000;padding:5px;margin-bottom:3px;}'+
+    '.fhdr{display:flex;align-items:center;justify-content:space-between;border:1.5pt solid #000;padding:6px 8px;margin-bottom:4px;}'+
     '.fhdr-logo{margin-right:10px;}'+
     '.fhdr-logo img{height:45px;}'+
     '.fhdr-emp{flex:1;font-size:8pt;line-height:1.2;padding-left:5px;}'+
     '.fhdr-nombre{font-size:9pt;font-weight:700;}'+
-    '.fhdr-timb{text-align:right;font-size:9pt;line-height:1.3;padding-left:5px;}'+
+    '.fhdr-timb{text-align:center;font-size:9.5pt;font-weight:700;line-height:1.5;padding:6px 12px;background:#1e3a6e;color:#fff;border-radius:3px;min-width:110px;}'+
     '.fcli{width:100%;border-collapse:collapse;font-size:8pt;border:0.5pt solid #000;margin-bottom:3px;}'+
     '.fcli td{border:0.5pt solid #000;padding:3px 5px;}'+
     '.fitems{width:100%;border-collapse:collapse;font-size:8pt;margin-top:3px;table-layout:fixed;}'+
     '.fitems th,.fitems td{border:0.5pt solid #000;padding:2px;}'+
-    '.fitems th{background:#f2f2f2;font-weight:700;text-align:center;}'+
+    '.fitems th{background:#2d3e50;color:#fff;font-weight:700;text-align:center;padding:4px 2px;}'+
     '.fitems td.fr{text-align:right;}'+
-    '.fitems td.fc{text-align:center;}'+
+    '.fitems td.fc{text-align:center;}'+'.fitems tbody tr:nth-child(even) td{background:#f5f7fa;}'+
     '.ftot{width:100%;border-collapse:collapse;font-size:8pt;margin-top:0;table-layout:fixed;}'+
     '.ftot td{border:0.5pt solid #000;padding:2px 4px;}'+
     '.ftot td.fr{text-align:right;}'+
-    '.ftot-label{font-weight:700;}'+
+    '.ftot-label{font-weight:700;}'+'.ftot-total{font-weight:700;font-size:9.5pt;border-top:1.5pt solid #000!important;}'+
     '.fref{width:100%;border-collapse:collapse;margin-top:4px;}'+
     '.fref td{padding:0;}'+
     '.ffooter{text-align:center;font-size:10px;font-weight:700;margin-top:3px;}'+
@@ -2807,7 +2807,7 @@ function imprimirFactura(){
     'body{font-family:Arial,sans-serif;font-size:9.5pt;color:#000;background:#fff;margin:0;padding:0;}'+
     '.fact-wrap{position:relative;min-height:92mm;margin:0 4mm;padding:4px;border-bottom:1px dashed #000;box-sizing:border-box;page-break-inside:avoid;}'+
     '.corte{text-align:center;font-size:7pt;color:#555;margin:4px 0;}'+
-    '.fhdr{display:flex;align-items:center;justify-content:space-between;border:1px solid #000;padding:5px;margin-bottom:3px;}'+
+    '.fhdr{display:flex;align-items:center;justify-content:space-between;border:1.5pt solid #000;padding:6px 8px;margin-bottom:4px;}'+
     '.fhdr-logo{margin-right:10px;}'+
     '.fhdr-logo img{height:45px;}'+
     '.fhdr-emp{flex:1;font-size:8pt;line-height:1.2;padding-left:5px;}'+
@@ -2818,13 +2818,13 @@ function imprimirFactura(){
     '.fcli td{border:0.5pt solid #000;padding:3px 5px;}'+
     '.fitems{width:100%;border-collapse:collapse;font-size:8pt;margin-top:3px;table-layout:fixed;}'+
     '.fitems th,.fitems td{border:0.5pt solid #000;padding:2px;}'+
-    '.fitems th{background:#f2f2f2;font-weight:700;text-align:center;}'+
+    '.fitems th{background:#2d3e50;color:#fff;font-weight:700;text-align:center;padding:4px 2px;}'+
     '.fitems td.fr{text-align:right;}'+
-    '.fitems td.fc{text-align:center;}'+
+    '.fitems td.fc{text-align:center;}'+'.fitems tbody tr:nth-child(even) td{background:#f5f7fa;}'+
     '.ftot{width:100%;border-collapse:collapse;font-size:8pt;margin-top:0;table-layout:fixed;}'+
     '.ftot td{border:0.5pt solid #000;padding:2px 4px;}'+
     '.ftot td.fr{text-align:right;}'+
-    '.ftot-label{font-weight:700;}'+
+    '.ftot-label{font-weight:700;}'+'.ftot-total{font-weight:700;font-size:9.5pt;border-top:1.5pt solid #000!important;}'+
     '.fref{width:100%;border-collapse:collapse;margin-top:4px;}'+
     '.fref td{border:1px solid #000;padding:4px;}'+
     '.ffooter{text-align:center;font-size:10px;font-weight:700;margin-top:3px;}'+
