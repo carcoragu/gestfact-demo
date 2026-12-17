@@ -1125,12 +1125,29 @@ function tieneMonto(texto) {
     return /\b\d{1,3}\.\d{3}\b|\b\d{5,}\b/.test(texto);
 }
 function extraerMonto(texto) {
-    var conPuntos = (texto || '').match(/\b\d{1,3}(?:\.\d{3})+\b/g) || [];
-    var sinPuntos = (texto || '').match(/\b\d{5,7}\b/g) || [];
-    var todos = conPuntos.map(function(m){ return parseInt(m.replace(/\./g,''),10); })
-                .concat(sinPuntos.map(function(m){ return parseInt(m,10); }));
-    if (!todos.length) return 0;
-    return todos.reduce(function(a,b){ return a+b; }, 0);
+    var total = 0;
+    var lineas = (texto || '').split(/\n| \/ /);
+    lineas.forEach(function(linea) {
+        linea = linea.trim();
+        if (!linea) return;
+        var rest = linea;
+        // qty × precio-con-puntos: "Bujes 4 30.000" → 4 × 30000
+        rest = rest.replace(/\b(\d{1,2})\s+(\d{1,3}(?:\.\d{3})+)\b/g, function(full, q, p) {
+            var qty = parseInt(q, 10), precio = parseInt(p.replace(/\./g, ''), 10);
+            if (qty >= 1 && qty <= 99 && precio >= 1000) { total += qty * precio; return ''; }
+            return full;
+        });
+        // qty × precio-sin-puntos: "filtro 4 450000" → 4 × 450000
+        rest = rest.replace(/\b(\d{1,2})\s+(\d{5,7})\b/g, function(full, q, p) {
+            var qty = parseInt(q, 10), precio = parseInt(p, 10);
+            if (qty >= 1 && qty <= 99 && precio >= 10000) { total += qty * precio; return ''; }
+            return full;
+        });
+        // fallback: precios solos
+        (rest.match(/\b\d{1,3}(?:\.\d{3})+\b/g) || []).forEach(function(m) { total += parseInt(m.replace(/\./g,''),10); });
+        (rest.match(/\b\d{5,7}\b/g) || []).forEach(function(m) { total += parseInt(m,10); });
+    });
+    return total;
 }
 
 // ─── Cola offline — Órdenes pendientes de sync ───
