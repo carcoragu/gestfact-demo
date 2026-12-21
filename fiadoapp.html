@@ -368,18 +368,79 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
 <div class="toast" id="toast"></div>
 
 <script>
-// ── CONFIG (cambiar por cliente) ─────────────────────────
-var CFG = { pin:'1234', store:'Mi Despensa', pfx:'fa_' };
-// ────────────────────────────────────────────────────────
+// ── CONFIGURAR ────────────────────────────────────────────
+var API_URL   = 'TU_URL_APPS_SCRIPT'; // ← Pegar URL del Web App deployment
+var CFG_PIN   = '1234';               // ← PIN por defecto (cambiar antes de usar)
+var CFG_STORE = 'Mi Despensa';        // ← Nombre de la tienda (modo demo)
+// ─────────────────────────────────────────────────────────
 
-// Storage
-function ls(k){return JSON.parse(localStorage.getItem(CFG.pfx+k)||'null')}
-function lss(k,v){localStorage.setItem(CFG.pfx+k,JSON.stringify(v))}
+var PFX='fa_';
+var D={clis:[],txs:[],movs:[],cajas:[]};
+
+function ls(k){return JSON.parse(localStorage.getItem(PFX+k)||'null')}
+function lss(k,v){localStorage.setItem(PFX+k,JSON.stringify(v))}
 function lsa(k){return ls(k)||[]}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 function hoy(){return new Date().toLocaleDateString('es-PY',{year:'numeric',month:'2-digit',day:'2-digit'})}
 function hora(d){d=d||new Date();return d.toLocaleTimeString('es-PY',{hour:'2-digit',minute:'2-digit'})}
 function gs(n){return 'Gs. '+(Math.round(n||0)).toLocaleString('es-PY')}
+function demo(){return API_URL==='TU_URL_APPS_SCRIPT'}
+
+// ── API + COLA OFFLINE ────────────────────────────────────
+function apiCall(payload,cb){
+  var xhr=new XMLHttpRequest();
+  xhr.open('POST',API_URL,true);
+  xhr.setRequestHeader('Content-Type','text/plain;charset=utf-8');
+  xhr.timeout=10000;
+  xhr.onload=function(){try{cb(JSON.parse(xhr.responseText))}catch(e){cb({ok:false})}};
+  xhr.onerror=xhr.ontimeout=function(){cb({ok:false,offline:true})};
+  xhr.send(JSON.stringify(payload));
+}
+
+function flushQueue(){
+  if(demo())return;
+  var q=lsa('queue');if(!q.length)return;
+  var item=q.shift();lss('queue',q);
+  apiCall(item,function(r){
+    if(r&&r.ok)flushQueue();
+    else{var q2=lsa('queue');q2.unshift(item);lss('queue',q2)}
+  });
+}
+
+function apiPost(action,data){
+  if(demo())return;
+  var payload={action:action,data:data};
+  apiCall(payload,function(r){
+    if(!r||!r.ok){var q=lsa('queue');q.push(payload);lss('queue',q);toast('Sin internet &mdash; guardado local &#x2705;')}
+  });
+}
+
+function loadData(cb){
+  if(demo()){
+    D.clis=lsa('clis');D.txs=lsa('txs');D.movs=lsa('movs');D.cajas=lsa('cajas');
+    if(cb)cb();return;
+  }
+  apiCall({action:'getData'},function(r){
+    if(r&&r.ok&&r.data){
+      D.clis=r.data.clis||[];D.txs=r.data.txs||[];D.movs=r.data.movs||[];D.cajas=r.data.cajas||[];
+      lss('clis',D.clis);lss('txs',D.txs);lss('movs',D.movs);lss('cajas',D.cajas);
+    } else {
+      D.clis=lsa('clis');D.txs=lsa('txs');D.movs=lsa('movs');D.cajas=lsa('cajas');
+      toast('Sin internet &mdash; datos guardados localmente');
+    }
+    if(cb)cb();
+  });
+}
+
+function persist(){lss('clis',D.clis);lss('txs',D.txs);lss('movs',D.movs);lss('cajas',D.cajas)}
+
+// ── DATA ─────────────────────────────────────────────────
+function getClis(){return D.clis}
+function getTxs(){return D.txs}
+function getMovs(){return D.movs}
+function getCajas(){return D.cajas}
+function cliById(id){return D.clis.find(function(c){return c.id===id})}
+function deuda(id){return D.txs.filter(function(t){return t.cid===id}).reduce(function(s,t){return s+(t.tipo==='f'?t.m:-t.m)},0)}
 
 // ── LOGIN ────────────────────────────────────────────────
 var pbuf='';
@@ -387,15 +448,16 @@ function pk(d){if(pbuf.length>=4)return;pbuf+=d;updDots();if(pbuf.length===4)set
 function pdel(){pbuf=pbuf.slice(0,-1);updDots();document.getElementById('pinErr').textContent=''}
 function updDots(){for(var i=0;i<4;i++)document.getElementById('pd'+i).classList.toggle('on',i<pbuf.length)}
 function chkPin(){
-  var stored=ls('pin')||CFG.pin;
-  if(pbuf===stored){lss('sess',Date.now());showApp()}
+  var pin=ls('pin')||CFG_PIN;
+  if(pbuf===pin){lss('sess',Date.now());showApp()}
   else{document.getElementById('pinErr').textContent='PIN incorrecto';pbuf='';updDots()}
 }
 function showApp(){
   document.getElementById('loginScr').style.display='none';
   document.getElementById('appScr').style.display='block';
-  document.getElementById('hdrName').textContent=ls('store')||CFG.store;
-  clock();renderCli();renderCaja();
+  document.getElementById('hdrName').textContent=ls('store')||CFG_STORE;
+  clock();flushQueue();
+  loadData(function(){renderCli();renderCaja()});
 }
 function chkSess(){var s=ls('sess');if(s&&Date.now()-s<28800000)showApp()}
 
@@ -418,18 +480,6 @@ function tab(i){
   document.getElementById('fab').style.display=i===0?'flex':'none';
   if(i===1)renderCaja();
 }
-
-// ── DATA ─────────────────────────────────────────────────
-function getClis(){return lsa('clis')}
-function saveClis(a){lss('clis',a)}
-function getTxs(){return lsa('txs')}
-function saveTxs(a){lss('txs',a)}
-function getMovs(){return lsa('movs')}
-function saveMovs(a){lss('movs',a)}
-function getCajas(){return lsa('cajas')}
-function saveCajas(a){lss('cajas',a)}
-function cliById(id){return getClis().find(function(c){return c.id===id})}
-function deuda(id){return getTxs().filter(function(t){return t.cid===id}).reduce(function(s,t){return s+(t.tipo==='f'?t.m:-t.m)},0)}
 
 // ── RENDER CLIENTES ──────────────────────────────────────
 function renderCli(){
@@ -504,18 +554,19 @@ function saveFiado(){
   var notas=document.getElementById('fNotas').value.trim();
   if(!m){toast('Ingres&aacute; el monto');return}
   if(!nm){toast('Ingres&aacute; el nombre');return}
-  var clis=getClis(),txs=getTxs(),now=new Date();
+  var now=new Date();
   if(!cid){
-    var ex=clis.find(function(c){return c.nm.toLowerCase()===nm.toLowerCase()});
-    if(ex){cid=ex.id}else{cid=uid();clis.push({id:cid,nm:nm,tel:tel,cr:now.toISOString()});saveClis(clis)}
+    var ex=D.clis.find(function(c){return c.nm.toLowerCase()===nm.toLowerCase()});
+    if(ex){cid=ex.id}
+    else{cid=uid();var nc={id:cid,nm:nm,tel:tel,cr:now.toISOString()};D.clis.push(nc);apiPost('newClient',nc)}
   } else if(tel){
-    var ix=clis.findIndex(function(c){return c.id===cid});
-    if(ix>=0&&!clis[ix].tel){clis[ix].tel=tel;saveClis(clis)}
+    var ix=D.clis.findIndex(function(c){return c.id===cid});
+    if(ix>=0&&!D.clis[ix].tel){D.clis[ix].tel=tel;apiPost('updateClient',{id:cid,tel:tel})}
   }
-  txs.push({id:uid(),ts:now.toISOString(),cid:cid,tipo:'f',m:m,n:notas});
-  saveTxs(txs);
-  autoMov('Fiado — '+nm+(notas?' ('+notas+')':''),m,'fi');
-  mc('mFiado');renderCli();toast('&#x2705; Fiado registrado');
+  var tx={id:uid(),ts:now.toISOString(),cid:cid,tipo:'f',m:m,n:notas};
+  D.txs.push(tx);apiPost('newTx',tx);
+  autoMov('Fiado &mdash; '+nm+(notas?' ('+notas+')':''),m,'fi');
+  persist();mc('mFiado');renderCli();toast('&#x2705; Fiado registrado');
 }
 
 // ── DETALLE CLIENTE ──────────────────────────────────────
@@ -527,13 +578,13 @@ function openCli(id){
   document.getElementById('dNm').textContent=c.nm;
   document.getElementById('dDbt').textContent=gs(d);
   document.getElementById('dDbt').className='det-dbt'+(d<=0?' ok':'');
-  document.getElementById('dTel').textContent=c.tel?'📱 '+c.tel:'Sin tel&eacute;fono';
+  document.getElementById('dTel').textContent=c.tel?'📱 '+c.tel:'Sin teléfono';
   var txs=getTxs().filter(function(t){return t.cid===id}).sort(function(a,b){return new Date(b.ts)-new Date(a.ts)});
   document.getElementById('dHist').innerHTML=txs.length
     ?txs.slice(0,8).map(function(t){
         var dd=new Date(t.ts);
         return '<div class="hist-item">'
-          +'<span class="h-tipo '+(t.tipo==='f'?'f':'a')+'">'+(t.tipo==='f'?'📋 Fiado':'&#x2705; Pago')+'</span>'
+          +'<span class="h-tipo '+(t.tipo==='f'?'f':'a')+'">'+(t.tipo==='f'?'&#x1F4CB; Fiado':'&#x2705; Pago')+'</span>'
           +'<span class="h-fecha">'+dd.toLocaleDateString('es-PY',{day:'2-digit',month:'2-digit'})+' '+hora(dd)+(t.n?' &middot; '+t.n:'')+'</span>'
           +'<span class="h-amt '+(t.tipo==='f'?'f':'a')+'">'+(t.tipo==='f'?'+':'-')+gs(t.m)+'</span>'
           +'</div>'
@@ -545,7 +596,7 @@ function openCli(id){
 function wa(){
   var c=cliById(actCid);if(!c||!c.tel)return;
   var d=deuda(actCid);
-  var sn=ls('store')||CFG.store;
+  var sn=ls('store')||CFG_STORE;
   var msg='Hola '+c.nm+', le saluda '+sn+'. Le recordamos que tiene un saldo pendiente de '+gs(d)+'. Muchas gracias!';
   var t=c.tel.replace(/\D/g,'');if(t.startsWith('0'))t='595'+t.slice(1);
   window.open('https://wa.me/'+t+'?text='+encodeURIComponent(msg));
@@ -562,24 +613,27 @@ function saveAbono(){
   var m=parseFloat(document.getElementById('aMonto').value)||0;
   if(!m){toast('Ingres&aacute; el monto');return}
   if(!actCid)return;
-  var c=cliById(actCid);
-  var d=deuda(actCid);
-  if(m>d&&!confirm('El pago ('+gs(m)+') supera la deuda ('+gs(d)+'). &#xBFContinuar?'))return;
-  var txs=getTxs();
-  txs.push({id:uid(),ts:new Date().toISOString(),cid:actCid,tipo:'a',m:m,n:''});
-  saveTxs(txs);
-  autoMov('Cobro fiado — '+(c?c.nm:''),m,'ef');
-  mc('mAbono');renderCli();toast('&#x2705; Pago registrado');
+  var c=cliById(actCid);var d=deuda(actCid);
+  if(m>d&&!confirm('El pago ('+gs(m)+') supera la deuda ('+gs(d)+'). ¿Continuar?'))return;
+  var tx={id:uid(),ts:new Date().toISOString(),cid:actCid,tipo:'a',m:m,n:''};
+  D.txs.push(tx);apiPost('newTx',tx);
+  autoMov('Cobro fiado &mdash; '+(c?c.nm:''),m,'ef');
+  persist();mc('mAbono');renderCli();toast('&#x2705; Pago registrado');
 }
 
 // ── CAJA ─────────────────────────────────────────────────
-function getCajaHoy(){return getCajas().find(function(c){return c.f===hoy()})||null}
-function saveCajaH(c){var cs=getCajas();var i=cs.findIndex(function(x){return x.f===hoy()});if(i>=0)cs[i]=c;else cs.push(c);saveCajas(cs)}
-function getMovsHoy(){return getMovs().filter(function(m){return m.f===hoy()})}
+function getCajaHoy(){return D.cajas.find(function(c){return c.f===hoy()})||null}
+function saveCajaH(c){
+  var i=D.cajas.findIndex(function(x){return x.f===hoy()});
+  if(i>=0)D.cajas[i]=c;else D.cajas.push(c);
+  persist();apiPost('saveCaja',c);
+}
+function getMovsHoy(){return D.movs.filter(function(m){return m.f===hoy()})}
 
 function autoMov(con,m,met){
   var c=getCajaHoy();if(!c||c.cerr)return;
-  var ms=getMovs();ms.push({id:uid(),f:hoy(),h:hora(),t:'i',con:con,m:m,met:met});saveMovs(ms);
+  var mv={id:uid(),f:hoy(),h:hora(),t:'i',con:con,m:m,met:met};
+  D.movs.push(mv);apiPost('newMov',mv);
 }
 
 function renderCaja(){
@@ -596,19 +650,19 @@ function renderCaja(){
   document.getElementById('sQR').textContent=gs(qr);
   document.getElementById('sFiado').textContent=gs(fi);
   document.getElementById('cajaActs').innerHTML=(!caja||caja.cerr)
-    ?'<button class="btn-cj btn-abrir" onclick="mo(\'mAbrir\')">🔓 Abrir caja del d&iacute;a</button>'
+    ?'<button class="btn-cj btn-abrir" onclick="mo(\'mAbrir\')">&#x1F513; Abrir caja del d&iacute;a</button>'
     :'<button class="btn-cj btn-add" onclick="openMov(\'i\')">&#x2795; Registrar venta</button>'
-     +'<button class="btn-cj btn-cerr" onclick="prepCierre()">🔒 Cerrar caja</button>';
+     +'<button class="btn-cj btn-cerr" onclick="prepCierre()">&#x1F512; Cerrar caja</button>';
   document.getElementById('movCnt').textContent=movs.length+' mov.';
   var ml=document.getElementById('movList');
   if(!movs.length){ml.innerHTML='<div style="text-align:center;padding:18px;color:var(--sub);font-size:13px">Sin movimientos hoy</div>';return}
-  var mc={'ef':'m-ef','qr':'m-qr','fi':'m-fi','ta':'m-ta','egr':'m-ta'};
+  var mcls={'ef':'m-ef','qr':'m-qr','fi':'m-fi','ta':'m-ta','egr':'m-ta'};
   var ml2={'ef':'Efectivo','qr':'QR/Transfer.','fi':'Fiado','ta':'Tarjeta','egr':'Egreso'};
   ml.innerHTML=movs.slice().reverse().map(function(m){
     var ing=m.t==='i';
-    return '<div class="mov"><span class="mov-ico">'+(ing?'💚':'🔴')+'</span>'
+    return '<div class="mov"><span class="mov-ico">'+(ing?'&#x1F49A;':'&#x1F534;')+'</span>'
       +'<div class="mov-inf"><div class="mov-con">'+m.con+'</div>'
-      +'<div class="mov-hr">'+m.h+' &middot; <span class="met-pill '+(mc[m.met]||'m-ef')+'">'+(ml2[m.met]||m.met)+'</span></div></div>'
+      +'<div class="mov-hr">'+m.h+' &middot; <span class="met-pill '+(mcls[m.met]||'m-ef')+'">'+(ml2[m.met]||m.met)+'</span></div></div>'
       +'<div class="mov-amt '+(ing?'i':'e')+'">'+(ing?'+':'-')+gs(m.m)+'</div></div>';
   }).join('');
 }
@@ -633,7 +687,6 @@ function openMov(t){
 function setMet(m){
   metAct=m;
   ['ef','qr','ta','fi'].forEach(function(k){var el=document.getElementById('m'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.classList.remove('on')});
-  // map to element IDs
   var map={ef:'mEf',qr:'mQR',ta:'mTa',fi:'mFi'};
   if(map[m]){var el=document.getElementById(map[m]);if(el)el.classList.add('on')}
 }
@@ -641,9 +694,9 @@ function saveMov(){
   var m=parseFloat(document.getElementById('mMonto').value)||0;
   var con=document.getElementById('mCon').value.trim()||(movTipo==='i'?'Venta':'Egreso');
   if(!m){toast('Ingres&aacute; el monto');return}
-  var ms=getMovs();
-  ms.push({id:uid(),f:hoy(),h:hora(),t:movTipo,con:con,m:m,met:movTipo==='e'?'egr':metAct});
-  saveMovs(ms);mc('mMov');renderCaja();toast('&#x2705; Registrado');
+  var mv={id:uid(),f:hoy(),h:hora(),t:movTipo,con:con,m:m,met:movTipo==='e'?'egr':metAct};
+  D.movs.push(mv);apiPost('newMov',mv);
+  persist();mc('mMov');renderCaja();toast('&#x2705; Registrado');
 }
 
 function prepCierre(){
@@ -652,10 +705,10 @@ function prepCierre(){
   movs.forEach(function(m){if(m.t==='i'){if(m.met==='ef')ef+=m.m;else if(m.met==='qr')qr+=m.m;else if(m.met==='fi')fi+=m.m;else if(m.met==='ta')ta+=m.m}else egr+=m.m});
   var espe=(caja?caja.ini:0)+ef-egr;
   document.getElementById('cRes').innerHTML='<b>Resumen del d&iacute;a:</b><br>'
-    +'💚 Total ventas: <b>'+gs(ef+qr+fi+ta)+'</b><br>'
-    +'💵 Efectivo: '+gs(ef)+'<br>📱 QR/Transfer.: '+gs(qr)+'<br>📋 Fiado: '+gs(fi)+'<br>'
-    +'🔴 Egresos: '+gs(egr)+'<br><hr style="margin:5px 0;border:1px solid var(--bd)">'
-    +'💵 Efectivo esperado: <b>'+gs(espe)+'</b>';
+    +'&#x1F49A; Total ventas: <b>'+gs(ef+qr+fi+ta)+'</b><br>'
+    +'&#x1F4B5; Efectivo: '+gs(ef)+'<br>&#x1F4F1; QR/Transfer.: '+gs(qr)+'<br>&#x1F4CB; Fiado: '+gs(fi)+'<br>'
+    +'&#x1F534; Egresos: '+gs(egr)+'<br><hr style="margin:5px 0;border:1px solid var(--bd)">'
+    +'&#x1F4B5; Efectivo esperado: <b>'+gs(espe)+'</b>';
   document.getElementById('cEf').value='';document.getElementById('difEl').textContent='';
   mo('mCerrar');
 }
@@ -672,8 +725,8 @@ function calcDif(){
 function cerrarCaja(){
   var cnt=parseFloat(document.getElementById('cEf').value)||0;
   var c=getCajaHoy();if(!c)return;
-  c.cerr=true;c.hc=hora();c.cnt=cnt;saveCajaH(c);
-  mc('mCerrar');renderCaja();toast('🔒 Caja cerrada');
+  c.cerr=true;c.hc=hora();c.cnt=cnt;
+  saveCajaH(c);mc('mCerrar');renderCaja();toast('🔒 Caja cerrada');
 }
 
 // ── MODALS ───────────────────────────────────────────────
