@@ -1707,17 +1707,11 @@ function enviarIsabSoft() {
 
     const planId = (localStorage.getItem(LS('anotdigi_plan')) || '').toUpperCase();
 
-    // Plan Full: bloqueo duro — cliente_nuevo no bloquea (se auto-crea en GestFact)
+    // Plan Full: confirmación previa — cliente_nuevo no bloquea (se auto-crea en GestFact)
     if (planId === 'FULL') {
         const warns = recolectarWarningsWizard().filter(w => w.tipo !== 'cliente_nuevo');
         if (warns.length) {
-            const el = document.getElementById('wiz-fullwarn');
-            if (el) {
-                el.innerHTML = '🚫 Corregí antes de enviar:<br>' + warns.map(w => `• ${w.msg}`).join('<br>');
-                el.style.display = 'block';
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-            toast(`🚫 ${warns.length} problema${warns.length > 1 ? 's' : ''} que corregir antes de enviar`);
+            mostrarRevisionPreviaWizard(warns);
             return;
         }
     }
