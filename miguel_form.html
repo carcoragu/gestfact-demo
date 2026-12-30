@@ -1196,7 +1196,7 @@ setTimeout(sincronizarColaOrdenes, 1500);
 // ─── Push orden a GestFact (con cola offline) ───
 function pushOrdenAD(cliente, patente, fecha, servicio, vehiculo, montoOverride) {
     var item = {
-        id: 'AD-' + Date.now(),
+        id: 'AD-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6),
         cliente: cliente, patente: patente,
         fecha: fecha, servicio: servicio,
         vehiculo: vehiculo || '',
