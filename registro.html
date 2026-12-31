@@ -1670,14 +1670,14 @@ function mostrarRevisionPreviaWizard(warns) {
     mostrarScreen('sw-revision');
 }
 
-function detectarChapaMezclada(chapaMain, servicio) {
+function detectarChapaMezclada(chapaMain, texto) {
     const re = /\b([A-Z]{2,4}\d{3,4})\b/g;
     const encontradas = [];
     let m;
-    while ((m = re.exec((servicio || '').toUpperCase())) !== null) {
-        if (m[1] !== (chapaMain || '').toUpperCase()) encontradas.push(m[1]);
-    }
-    return [...new Set(encontradas)];
+    while ((m = re.exec((texto || '').toUpperCase())) !== null) encontradas.push(m[1]);
+    const unicas = [...new Set(encontradas)];
+    if (!chapaMain) return unicas.length >= 2 ? unicas : [];
+    return unicas.filter(c => c !== chapaMain.toUpperCase());
 }
 
 function confirmarRevisionWizard() { _doEnviarWizard(); }
