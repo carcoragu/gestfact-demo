@@ -1691,7 +1691,7 @@ async function _doEnviarWizard() {
     const clienteFinal = document.getElementById('rev-cliente').value.trim().toUpperCase();
     const estadoLabel  = estadoPagoWizard === 'cobrado' ? '*COBRADO*' : estadoPagoWizard === 'verificar' ? '_A verificar_' : 'Pendiente';
 
-    const chapasExtra = detectarChapaMezclada(chapa, servicio);
+    const chapasExtra = detectarChapaMezclada(chapa, servicio + ' ' + marca);
     if (chapasExtra.length > 0) {
         const ok = confirm('⚠️ Parece que hay otro vehículo mezclado en el servicio: ' + chapasExtra.join(', ') + '\n\n¿Querés continuar igual o cancelar para separarlo en dos envíos?');
         if (!ok) return;
@@ -2468,9 +2468,9 @@ async function _doEnviarBulk() {
     const planId = (localStorage.getItem(LS('anotdigi_plan')) || '').toUpperCase();
     parsedJobs.forEach(j => addClienteToList(j.cliente));
 
-    // Detectar chapa mezclada en el servicio de algún trabajo
+    // Detectar chapa mezclada en servicio O marca/modelo de algún trabajo
     const mezclados = parsedJobs
-        .map(j => ({ chapa: j.chapa, extras: detectarChapaMezclada(j.chapa, j.servicio) }))
+        .map(j => ({ chapa: j.chapa, extras: detectarChapaMezclada(j.chapa, (j.servicio || '') + ' ' + (j.marcaModelo || '')) }))
         .filter(x => x.extras.length > 0);
     if (mezclados.length > 0) {
         const detalle = mezclados.map(x => x.chapa + ' tiene ' + x.extras.join(', ') + ' en el servicio').join('\n');
