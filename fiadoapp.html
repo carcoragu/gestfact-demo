@@ -855,7 +855,7 @@ function processOcr(b64,mime,mode){
     :'Esta es una foto de un cuaderno de fiados escrito a mano. Identificá todos los montos/importes numéricos (en guaraníes, sin punto de miles). Respondé SOLO con JSON: {"items":[12000,5500],"total":17500}. Si no hay montos: {"items":[],"total":0}';
   var body={contents:[{parts:[{text:prompt},{inlineData:{mimeType:mime,data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:256}};
   var xhr=new XMLHttpRequest();
-  xhr.open('POST','https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+D.geminiKey,true);
+  xhr.open('POST','https://generativelanguage.googleapis.com/v1beta/models/gemini-pro-latest:generateContent?key='+D.geminiKey,true);
   xhr.setRequestHeader('Content-Type','application/json');
   xhr.timeout=30000;
   xhr.onload=function(){
