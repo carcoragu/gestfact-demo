@@ -1,4 +1,6 @@
 // FiadoApp Backend — Google Apps Script
+// ← PEGAR tu Gemini API key (console.cloud.google.com → APIs → Gemini → Crear clave)
+var GEMINI_API_KEY = 'TU_GEMINI_API_KEY';
 // SETUP:
 //   1. Crear nuevo Google Spreadsheet
 //   2. Extensions → Apps Script → pegar este código
@@ -84,6 +86,43 @@ function updateField(sheetName, keyField, keyVal, updateObj) {
   }
 }
 
+function callGeminiOcr(imgB64, mime) {
+  if (!GEMINI_API_KEY || GEMINI_API_KEY === 'TU_GEMINI_API_KEY') {
+    return {ok: false, error: 'Gemini API key no configurada'};
+  }
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + GEMINI_API_KEY;
+  var prompt = 'Esta es una foto de un cuaderno de fiados escrito a mano. ' +
+    'Identificá todos los montos/importes numéricos que aparecen (en guaraníes, sin punto de miles). ' +
+    'Respondé SOLO con un JSON válido con este formato exacto: {"items":[12000,5500,8000],"total":25500} ' +
+    'donde items son los montos individuales y total es la suma. ' +
+    'Si no encontrás montos, respondé: {"items":[],"total":0}';
+  var body = {
+    contents: [{
+      parts: [
+        {text: prompt},
+        {inlineData: {mimeType: mime, data: imgB64}}
+      ]
+    }],
+    generationConfig: {temperature: 0, maxOutputTokens: 256}
+  };
+  try {
+    var resp = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(body),
+      muteHttpExceptions: true
+    });
+    var json = JSON.parse(resp.getContentText());
+    var text = json.candidates[0].content.parts[0].text;
+    var match = text.match(/\{[\s\S]*\}/);
+    if (!match) return {ok: false, error: 'Sin JSON en respuesta'};
+    var parsed = JSON.parse(match[0]);
+    return {ok: true, items: parsed.items || [], total: parsed.total || 0};
+  } catch(e) {
+    return {ok: false, error: e.message};
+  }
+}
+
 function doGet() {
   return ContentService
     .createTextOutput(JSON.stringify({ok: true, msg: 'FiadoApp API activa'}))
@@ -122,6 +161,8 @@ function doPost(e) {
     } else if (action === 'saveCaja') {
       upsertRow('Cajas', 'f', data.f, data);
       result = {ok: true};
+    } else if (action === 'ocr') {
+      result = callGeminiOcr(payload.img, payload.mime || 'image/jpeg');
     } else {
       result = {ok: false, error: 'Acción desconocida: ' + action};
     }

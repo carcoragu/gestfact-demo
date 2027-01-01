@@ -183,6 +183,20 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
 /* TOAST */
 .toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(80px);background:#1f2937;color:#fff;padding:9px 20px;border-radius:30px;font-size:14px;font-weight:600;z-index:300;transition:.25s;white-space:nowrap;pointer-events:none}
 .toast.on{transform:translateX(-50%) translateY(0)}
+
+/* OCR FOTO */
+.ocr-preview{width:100%;max-height:200px;object-fit:contain;border-radius:12px;border:2px solid var(--bd);margin-bottom:10px;display:none}
+.ocr-status{text-align:center;padding:12px;color:var(--sub);font-size:13px;font-weight:600;display:none}
+.ocr-status.on{display:block}
+.ocr-items{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.ocr-item{display:flex;align-items:center;gap:8px}
+.ocr-item input{flex:1;padding:9px 12px;border:2px solid var(--bd);border-radius:10px;font-size:17px;font-weight:700;text-align:right;outline:none;background:#fff;transition:.2s}
+.ocr-item input:focus{border-color:var(--g)}
+.ocr-del{background:var(--rl);border:none;color:var(--r);font-size:15px;font-weight:700;padding:9px 13px;border-radius:10px;cursor:pointer;flex-shrink:0}
+.ocr-add{width:100%;padding:9px;background:var(--bg);border:2px dashed var(--bd);border-radius:10px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;margin-bottom:12px}
+.ocr-total{background:var(--gl);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.ocr-total-lbl{font-size:11px;font-weight:700;color:var(--g);text-transform:uppercase;letter-spacing:.5px}
+.ocr-total-amt{font-size:22px;font-weight:800;color:var(--g)}
 </style>
 </head>
 <body>
@@ -278,6 +292,7 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
   </div>
 
   <button class="fab" id="fab" onclick="openFiado()">+</button>
+  <button class="fab" id="fabFoto" style="bottom:86px;background:var(--b);" onclick="triggerOcr()">&#128247;</button>
 </div>
 
 <!-- MODAL FIADO -->
@@ -362,6 +377,31 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
     <div class="fg"><label class="lbl">Efectivo contado en caja (Gs.)</label><input type="number" class="inp big" id="cEf" placeholder="0" inputmode="numeric" oninput="calcDif()"></div>
     <div class="dif" id="difEl"></div>
     <button class="btn-ok rd" onclick="cerrarCaja()">Confirmar cierre</button>
+  </div>
+</div>
+
+<input type="file" id="fotoInp" accept="image/*" capture="environment" style="display:none" onchange="onFotoSel(this)">
+
+<!-- MODAL FOTO / OCR -->
+<div class="ov" id="mFoto">
+  <div class="modal">
+    <div class="modal-hdr"><span class="modal-ttl">&#128247; Leer cuaderno</span><button class="modal-x" onclick="mc('mFoto')">&#x2715;</button></div>
+    <img class="ocr-preview" id="ocrPrev" src="" alt="">
+    <div class="ocr-status" id="ocrSt">&#128269; Leyendo imagen...</div>
+    <div id="ocrArea" style="display:none">
+      <div class="ocr-items" id="ocrItems"></div>
+      <button class="ocr-add" onclick="addOcrItem(0)">+ Agregar ítem</button>
+      <div class="ocr-total"><span class="ocr-total-lbl">Total detectado</span><span class="ocr-total-amt" id="ocrTot">Gs. 0</span></div>
+      <div class="fg">
+        <label class="lbl">Cliente</label>
+        <input type="text" class="inp" id="oNm" placeholder="Nombre del cliente..." autocomplete="off" oninput="srchOcrCli()" onblur="hideOcrRes()">
+        <div class="cli-res" id="oCliRes"></div>
+        <input type="hidden" id="oCliId">
+      </div>
+      <div class="fg" id="oTelGrp" style="display:none"><label class="lbl">Tel&eacute;fono</label><input type="tel" class="inp" id="oTel" placeholder="0981 xxx xxx" inputmode="tel"></div>
+      <div class="fg"><label class="lbl">Notas (opcional)</label><input type="text" class="inp" id="oNotas" placeholder="Ej: semana 1ª..."></div>
+      <button class="btn-ok" onclick="saveOcrFiado()">Guardar fiado</button>
+    </div>
   </div>
 </div>
 
@@ -741,6 +781,155 @@ var tt;
 function toast(msg){
   var el=document.getElementById('toast');el.innerHTML=msg;el.classList.add('on');
   clearTimeout(tt);tt=setTimeout(function(){el.classList.remove('on')},2400);
+}
+
+// ── OCR / FOTO ───────────────────────────────────────────
+function triggerOcr(){
+  document.getElementById('fotoInp').value='';
+  document.getElementById('fotoInp').click();
+}
+function openOcr(){
+  document.getElementById('ocrPrev').style.display='none';
+  document.getElementById('ocrSt').classList.remove('on');
+  document.getElementById('ocrArea').style.display='none';
+  document.getElementById('ocrItems').innerHTML='';
+  document.getElementById('oNm').value='';document.getElementById('oCliId').value='';
+  document.getElementById('oTelGrp').style.display='none';
+  document.getElementById('oTel').value='';document.getElementById('oNotas').value='';
+  calcOcrTotal();mo('mFoto');
+}
+function onFotoSel(inp){
+  if(!inp.files||!inp.files[0])return;
+  var file=inp.files[0];
+  openOcr();
+  var prev=document.getElementById('ocrPrev');
+  prev.src=URL.createObjectURL(file);prev.style.display='block';
+  var st=document.getElementById('ocrSt');
+  st.textContent='🔍 Leyendo imagen...';st.classList.add('on');
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var MAX=1024;
+      var ratio=Math.min(MAX/img.width,MAX/img.height,1);
+      var canvas=document.createElement('canvas');
+      canvas.width=Math.round(img.width*ratio);
+      canvas.height=Math.round(img.height*ratio);
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      var b64=canvas.toDataURL('image/jpeg',0.85).split(',')[1];
+      processOcr(b64,'image/jpeg');
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function processOcr(b64,mime){
+  var st=document.getElementById('ocrSt');
+  if(!navigator.onLine){
+    st.textContent='📵 Sin internet — ingresá los montos manualmente';
+    addOcrItem(0);document.getElementById('ocrArea').style.display='block';return;
+  }
+  var xhr=new XMLHttpRequest();
+  xhr.open('POST',API_URL,true);
+  xhr.setRequestHeader('Content-Type','text/plain;charset=utf-8');
+  xhr.timeout=30000;
+  xhr.onload=function(){
+    var res;try{res=JSON.parse(xhr.responseText)}catch(e){res={ok:false}}
+    if(res&&res.ok&&res.items&&res.items.length){
+      st.classList.remove('on');renderOcrItems(res.items);
+    } else {
+      st.textContent='⚠️ No se detectaron montos — ingresá manualmente';
+      addOcrItem(0);
+    }
+    document.getElementById('ocrArea').style.display='block';
+  };
+  xhr.onerror=xhr.ontimeout=function(){
+    st.textContent='⚠️ Error al leer — ingresá manualmente';
+    addOcrItem(0);document.getElementById('ocrArea').style.display='block';
+  };
+  xhr.send(JSON.stringify({action:'ocr',img:b64,mime:mime}));
+}
+function renderOcrItems(items){
+  document.getElementById('ocrItems').innerHTML='';
+  items.forEach(function(v){addOcrItem(v)});
+  calcOcrTotal();
+}
+function addOcrItem(val){
+  var c=document.getElementById('ocrItems');
+  var d=document.createElement('div');d.className='ocr-item';
+  var inp=document.createElement('input');
+  inp.type='number';inp.inputMode='numeric';inp.value=val||'';inp.placeholder='0';
+  inp.oninput=calcOcrTotal;
+  var btn=document.createElement('button');btn.className='ocr-del';btn.textContent='✕';
+  btn.onclick=function(){d.remove();calcOcrTotal();};
+  d.appendChild(inp);d.appendChild(btn);c.appendChild(d);
+  inp.focus();calcOcrTotal();
+}
+function calcOcrTotal(){
+  var inputs=document.querySelectorAll('#ocrItems input');
+  var t=0;inputs.forEach(function(i){t+=parseFloat(i.value)||0;});
+  document.getElementById('ocrTot').textContent=gs(t);
+}
+function getOcrTotal(){
+  var inputs=document.querySelectorAll('#ocrItems input');
+  var t=0;inputs.forEach(function(i){t+=parseFloat(i.value)||0;});return t;
+}
+function getOcrItemsList(){
+  var inputs=document.querySelectorAll('#ocrItems input');
+  var arr=[];inputs.forEach(function(i){var v=parseFloat(i.value)||0;if(v)arr.push(v);});return arr;
+}
+var _ocrCliTmt;
+function srchOcrCli(){
+  var q=document.getElementById('oNm').value.trim();
+  document.getElementById('oCliId').value='';
+  document.getElementById('oTelGrp').style.display='none';
+  clearTimeout(_ocrCliTmt);
+  if(q.length<2){document.getElementById('oCliRes').innerHTML='';return;}
+  _ocrCliTmt=setTimeout(function(){
+    var res=document.getElementById('oCliRes');res.innerHTML='';
+    var q2=q.toLowerCase();
+    var hits=(D.clis||[]).filter(function(c){return c.nm&&c.nm.toLowerCase().indexOf(q2)>=0;}).slice(0,6);
+    hits.forEach(function(c){
+      var d=document.createElement('div');d.className='cli-opt';
+      d.textContent=c.nm+(c.tel?' · '+c.tel:'');
+      d.onmousedown=function(){pickOcrCli(c);};res.appendChild(d);
+    });
+    var nd=document.createElement('div');nd.className='cli-opt';nd.style.color='var(--b)';
+    nd.textContent='+ Nuevo cliente: '+q;
+    nd.onmousedown=function(){newOcrCli(q);};res.appendChild(nd);
+  },220);
+}
+function hideOcrRes(){setTimeout(function(){document.getElementById('oCliRes').innerHTML='';},250);}
+function pickOcrCli(c){
+  document.getElementById('oNm').value=c.nm;document.getElementById('oCliId').value=c.id;
+  document.getElementById('oCliRes').innerHTML='';document.getElementById('oTelGrp').style.display='none';
+}
+function newOcrCli(nm){
+  document.getElementById('oNm').value=nm;document.getElementById('oCliId').value='';
+  document.getElementById('oCliRes').innerHTML='';document.getElementById('oTelGrp').style.display='block';
+}
+function saveOcrFiado(){
+  if(demo())return;
+  var total=getOcrTotal();if(!total){toast('⚠️ Total es 0');return;}
+  var nm=(document.getElementById('oNm').value||'').trim();if(!nm){toast('⚠️ Faltá el nombre');return;}
+  var cliId=document.getElementById('oCliId').value;
+  var tel=(document.getElementById('oTel').value||'').trim();
+  var notas=(document.getElementById('oNotas').value||'').trim();
+  var items=getOcrItemsList();
+  var detalle=items.length>1?'Items: '+items.map(gs).join(', ')+' | Total: '+gs(total):'Total: '+gs(total);
+  var notaFinal=notas?detalle+' | '+notas:detalle;
+  var now=new Date();
+  if(!cliId){
+    var ex=(D.clis||[]).find(function(c){return c.nm&&c.nm.toLowerCase()===nm.toLowerCase();});
+    if(ex){cliId=ex.id;}
+    else{cliId=uid();var nc={id:cliId,nm:nm,tel:tel,cr:now.toISOString()};D.clis.push(nc);apiPost('newClient',nc);}
+  } else if(tel){
+    var ix=D.clis.findIndex(function(c){return c.id===cliId;});
+    if(ix>=0&&!D.clis[ix].tel){D.clis[ix].tel=tel;apiPost('updateClient',{id:cliId,tel:tel});}
+  }
+  var tx={id:uid(),ts:now.toISOString(),cid:cliId,tipo:'f',m:total,n:notaFinal};
+  D.txs.push(tx);apiPost('newTx',tx);
+  mc('mFoto');renderCli();toast('&#x2705; Fiado guardado &mdash; '+gs(total));
 }
 
 // ── INIT ─────────────────────────────────────────────────
