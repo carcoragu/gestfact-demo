@@ -197,6 +197,10 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
 .ocr-total{background:var(--gl);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .ocr-total-lbl{font-size:11px;font-weight:700;color:var(--g);text-transform:uppercase;letter-spacing:.5px}
 .ocr-total-amt{font-size:22px;font-weight:800;color:var(--g)}
+.ocr-mode{display:flex;gap:8px;margin-bottom:2px}
+.ocr-mode-btn{flex:1;padding:14px 8px;border:2px solid var(--bd);border-radius:14px;background:#fff;font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:.15s;color:var(--tx);line-height:1.4}
+.ocr-mode-btn:active{transform:scale(.95);border-color:var(--g)}
+.ocr-mode-ico{font-size:28px;display:block;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -385,8 +389,15 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
 <!-- MODAL FOTO / OCR -->
 <div class="ov" id="mFoto">
   <div class="modal">
-    <div class="modal-hdr"><span class="modal-ttl">&#128247; Leer cuaderno</span><button class="modal-x" onclick="mc('mFoto')">&#x2715;</button></div>
+    <div class="modal-hdr"><span class="modal-ttl">&#128247; Leer imagen</span><button class="modal-x" onclick="mc('mFoto')">&#x2715;</button></div>
     <img class="ocr-preview" id="ocrPrev" src="" alt="">
+    <div id="ocrModeEl" style="display:none">
+      <p style="font-size:12px;color:var(--sub);text-align:center;margin-bottom:10px;font-weight:600">&#191;Qu&eacute; tipo de imagen es?</p>
+      <div class="ocr-mode">
+        <button class="ocr-mode-btn" onclick="selectOcrMode('cuaderno')"><span class="ocr-mode-ico">&#128211;</span>Cuaderno<br><span style="font-size:10px;font-weight:400;color:var(--sub)">varios montos</span></button>
+        <button class="ocr-mode-btn" onclick="selectOcrMode('ticket')"><span class="ocr-mode-ico">&#129534;</span>Ticket<br><span style="font-size:10px;font-weight:400;color:var(--sub)">total impreso</span></button>
+      </div>
+    </div>
     <div class="ocr-status" id="ocrSt">&#128269; Leyendo imagen...</div>
     <div id="ocrArea" style="display:none">
       <div class="ocr-items" id="ocrItems"></div>
@@ -788,8 +799,10 @@ function triggerOcr(){
   document.getElementById('fotoInp').value='';
   document.getElementById('fotoInp').click();
 }
+var _ocrB64='',_ocrMime='';
 function openOcr(){
   document.getElementById('ocrPrev').style.display='none';
+  document.getElementById('ocrModeEl').style.display='none';
   document.getElementById('ocrSt').classList.remove('on');
   document.getElementById('ocrArea').style.display='none';
   document.getElementById('ocrItems').innerHTML='';
@@ -804,8 +817,6 @@ function onFotoSel(inp){
   openOcr();
   var prev=document.getElementById('ocrPrev');
   prev.src=URL.createObjectURL(file);prev.style.display='block';
-  var st=document.getElementById('ocrSt');
-  st.textContent='🔍 Leyendo imagen...';st.classList.add('on');
   var reader=new FileReader();
   reader.onload=function(e){
     var img=new Image();
@@ -816,16 +827,25 @@ function onFotoSel(inp){
       canvas.width=Math.round(img.width*ratio);
       canvas.height=Math.round(img.height*ratio);
       canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-      var b64=canvas.toDataURL('image/jpeg',0.85).split(',')[1];
-      processOcr(b64,'image/jpeg');
+      _ocrB64=canvas.toDataURL('image/jpeg',0.85).split(',')[1];
+      _ocrMime='image/jpeg';
+      document.getElementById('ocrModeEl').style.display='block';
     };
     img.src=e.target.result;
   };
   reader.readAsDataURL(file);
 }
-function processOcr(b64,mime){
+function selectOcrMode(mode){
+  document.getElementById('ocrModeEl').style.display='none';
+  var st=document.getElementById('ocrSt');
+  st.textContent='🔍 Leyendo imagen...';st.classList.add('on');
+  processOcr(_ocrB64,_ocrMime,mode);
+}
+function processOcr(b64,mime,mode){
   var st=document.getElementById('ocrSt');
   if(!navigator.onLine){
+    st.classList.remove('on');
+    if(mode==='ticket'){toast('📵 Sin internet — ingresá el monto manualmente');mc('mFoto');mo('mFiado');return;}
     st.textContent='📵 Sin internet — ingresá los montos manualmente';
     addOcrItem(0);document.getElementById('ocrArea').style.display='block';return;
   }
@@ -835,19 +855,29 @@ function processOcr(b64,mime){
   xhr.timeout=30000;
   xhr.onload=function(){
     var res;try{res=JSON.parse(xhr.responseText)}catch(e){res={ok:false}}
-    if(res&&res.ok&&res.items&&res.items.length){
-      st.classList.remove('on');renderOcrItems(res.items);
-    } else {
-      st.textContent='⚠️ No se detectaron montos — ingresá manualmente';
-      addOcrItem(0);
+    st.classList.remove('on');
+    if(mode==='ticket'){
+      if(res&&res.ok&&res.total){
+        document.getElementById('fMonto').value=res.total;
+        mc('mFoto');mo('mFiado');
+        toast('&#129534; Total detectado: '+gs(res.total));
+      } else {
+        toast('&#9888;&#65039; No se detect&oacute; total &mdash; ingres&aacute; manualmente');
+        mc('mFoto');mo('mFiado');
+      }
+      return;
     }
+    if(res&&res.ok&&res.items&&res.items.length){renderOcrItems(res.items);}
+    else{st.textContent='⚠️ No se detectaron montos — ingresá manualmente';addOcrItem(0);}
     document.getElementById('ocrArea').style.display='block';
   };
   xhr.onerror=xhr.ontimeout=function(){
+    st.classList.remove('on');
+    if(mode==='ticket'){toast('&#9888;&#65039; Error al leer &mdash; ingres&aacute; manualmente');mc('mFoto');mo('mFiado');return;}
     st.textContent='⚠️ Error al leer — ingresá manualmente';
     addOcrItem(0);document.getElementById('ocrArea').style.display='block';
   };
-  xhr.send(JSON.stringify({action:'ocr',img:b64,mime:mime}));
+  xhr.send(JSON.stringify({action:'ocr',img:b64,mime:mime,mode:mode||'cuaderno'}));
 }
 function renderOcrItems(items){
   document.getElementById('ocrItems').innerHTML='';

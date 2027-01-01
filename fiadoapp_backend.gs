@@ -86,16 +86,25 @@ function updateField(sheetName, keyField, keyVal, updateObj) {
   }
 }
 
-function callGeminiOcr(imgB64, mime) {
+function callGeminiOcr(imgB64, mime, mode) {
   if (!GEMINI_API_KEY || GEMINI_API_KEY === 'TU_GEMINI_API_KEY') {
     return {ok: false, error: 'Gemini API key no configurada'};
   }
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + GEMINI_API_KEY;
-  var prompt = 'Esta es una foto de un cuaderno de fiados escrito a mano. ' +
-    'Identificá todos los montos/importes numéricos que aparecen (en guaraníes, sin punto de miles). ' +
-    'Respondé SOLO con un JSON válido con este formato exacto: {"items":[12000,5500,8000],"total":25500} ' +
-    'donde items son los montos individuales y total es la suma. ' +
-    'Si no encontrás montos, respondé: {"items":[],"total":0}';
+  var prompt;
+  if (mode === 'ticket') {
+    prompt = 'Esta es la foto de un ticket o recibo impreso. ' +
+      'Encontrá el monto TOTAL final (el número que aparece después de "TOTAL", "TOTAL A PAGAR", "IMPORTE", "A PAGAR" o similar). ' +
+      'Respondé SOLO con un JSON: {"total":85000} ' +
+      'El número debe ser entero en guaraníes sin punto de miles. ' +
+      'Si no hay total visible, respondé: {"total":0}';
+  } else {
+    prompt = 'Esta es una foto de un cuaderno de fiados escrito a mano. ' +
+      'Identificá todos los montos/importes numéricos que aparecen (en guaraníes, sin punto de miles). ' +
+      'Respondé SOLO con un JSON válido con este formato exacto: {"items":[12000,5500,8000],"total":25500} ' +
+      'donde items son los montos individuales y total es la suma. ' +
+      'Si no encontrás montos, respondé: {"items":[],"total":0}';
+  }
   var body = {
     contents: [{
       parts: [
@@ -162,7 +171,7 @@ function doPost(e) {
       upsertRow('Cajas', 'f', data.f, data);
       result = {ok: true};
     } else if (action === 'ocr') {
-      result = callGeminiOcr(payload.img, payload.mime || 'image/jpeg');
+      result = callGeminiOcr(payload.img, payload.mime || 'image/jpeg', payload.mode || 'cuaderno');
     } else {
       result = {ok: false, error: 'Acción desconocida: ' + action};
     }
