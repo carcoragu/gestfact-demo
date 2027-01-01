@@ -861,6 +861,7 @@ function processOcr(b64,mime,mode){
   xhr.onload=function(){
     var res,text='';
     try{
+      toast('R:'+xhr.responseText.substring(0,80));
       var json=JSON.parse(xhr.responseText);
       text=json.candidates[0].content.parts[0].text;
       var m=text.match(/\{[\s\S]*\}/);
