@@ -473,6 +473,7 @@ function loadData(cb){
   }
   apiCall({action:'getData'},function(r){
     if(r&&r.ok&&r.data){
+      if(r.geminiKey)D.geminiKey=r.geminiKey;
       D.clis=r.data.clis||[];D.txs=r.data.txs||[];D.movs=r.data.movs||[];D.cajas=r.data.cajas||[];
       lss('clis',D.clis);lss('txs',D.txs);lss('movs',D.movs);lss('cajas',D.cajas);
     } else {
@@ -843,41 +844,45 @@ function selectOcrMode(mode){
 }
 function processOcr(b64,mime,mode){
   var st=document.getElementById('ocrSt');
-  if(!navigator.onLine){
+  if(!navigator.onLine||!D.geminiKey){
     st.classList.remove('on');
     if(mode==='ticket'){toast('📵 Sin internet — ingresá el monto manualmente');mc('mFoto');mo('mFiado');return;}
     st.textContent='📵 Sin internet — ingresá los montos manualmente';
     addOcrItem(0);document.getElementById('ocrArea').style.display='block';return;
   }
+  var prompt=mode==='ticket'
+    ?'Esta es la foto de un ticket o recibo impreso. Encontrá el monto TOTAL final (después de "TOTAL", "TOTAL A PAGAR", "IMPORTE" o similar). Respondé SOLO con JSON: {"total":85000}. Entero en guaraníes sin punto de miles. Si no hay total: {"total":0}'
+    :'Esta es una foto de un cuaderno de fiados escrito a mano. Identificá todos los montos/importes numéricos (en guaraníes, sin punto de miles). Respondé SOLO con JSON: {"items":[12000,5500],"total":17500}. Si no hay montos: {"items":[],"total":0}';
+  var body={contents:[{parts:[{text:prompt},{inlineData:{mimeType:mime,data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:256}};
   var xhr=new XMLHttpRequest();
-  xhr.open('POST',API_URL,true);
-  xhr.setRequestHeader('Content-Type','text/plain;charset=utf-8');
+  xhr.open('POST','https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key='+D.geminiKey,true);
+  xhr.setRequestHeader('Content-Type','application/json');
   xhr.timeout=30000;
   xhr.onload=function(){
-    var res;try{res=JSON.parse(xhr.responseText)}catch(e){res={ok:false}}
+    var res,text='';
+    try{
+      var json=JSON.parse(xhr.responseText);
+      text=json.candidates[0].content.parts[0].text;
+      var m=text.match(/\{[\s\S]*\}/);
+      res=m?JSON.parse(m[0]):{};
+    }catch(e){res={};}
     st.classList.remove('on');
     if(mode==='ticket'){
-      if(res&&res.ok&&res.total){
-        document.getElementById('fMonto').value=res.total;
-        mc('mFoto');mo('mFiado');
-        toast('&#129534; Total detectado: '+gs(res.total));
-      } else {
-        toast('&#9888;&#65039; No se detect&oacute; total &mdash; ingres&aacute; manualmente');
-        mc('mFoto');mo('mFiado');
-      }
+      if(res.total){document.getElementById('fMonto').value=res.total;mc('mFoto');mo('mFiado');toast('&#129534; Total: '+gs(res.total));}
+      else{toast('&#9888; No se detect&oacute; total &mdash; ingres&aacute; manualmente');mc('mFoto');mo('mFiado');}
       return;
     }
-    if(res&&res.ok&&res.items&&res.items.length){renderOcrItems(res.items);}
+    if(res.items&&res.items.length){renderOcrItems(res.items);}
     else{st.textContent='⚠️ No se detectaron montos — ingresá manualmente';addOcrItem(0);}
     document.getElementById('ocrArea').style.display='block';
   };
   xhr.onerror=xhr.ontimeout=function(){
     st.classList.remove('on');
-    if(mode==='ticket'){toast('&#9888;&#65039; Error al leer &mdash; ingres&aacute; manualmente');mc('mFoto');mo('mFiado');return;}
+    if(mode==='ticket'){toast('&#9888; Error al leer &mdash; ingres&aacute; manualmente');mc('mFoto');mo('mFiado');return;}
     st.textContent='⚠️ Error al leer — ingresá manualmente';
     addOcrItem(0);document.getElementById('ocrArea').style.display='block';
   };
-  xhr.send(JSON.stringify({action:'ocr',img:b64,mime:mime,mode:mode||'cuaderno'}));
+  xhr.send(JSON.stringify(body));
 }
 function renderOcrItems(items){
   document.getElementById('ocrItems').innerHTML='';

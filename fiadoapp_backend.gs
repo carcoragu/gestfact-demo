@@ -90,7 +90,7 @@ function callGeminiOcr(imgB64, mime, mode) {
   if (!GEMINI_API_KEY || GEMINI_API_KEY === 'TU_GEMINI_API_KEY') {
     return {ok: false, error: 'Gemini API key no configurada'};
   }
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + GEMINI_API_KEY;
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + GEMINI_API_KEY;
   var prompt;
   if (mode === 'ticket') {
     prompt = 'Esta es la foto de un ticket o recibo impreso. ' +
@@ -148,6 +148,7 @@ function doPost(e) {
     if (action === 'getData') {
       result = {
         ok: true,
+        geminiKey: GEMINI_API_KEY,
         data: {
           clis:  readSheet('Clientes'),
           txs:   readSheet('Transacciones'),
